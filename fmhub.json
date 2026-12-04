@@ -1,0 +1,11 @@
+{
+  "what": "Two monophonic analog-style synths with opposite personalities: smooth, liquid Jekyll and gritty, screaming Hyde. Play one, split or layer them and blend with MORPH. Each has its own step sequencer and arpeggiator, plus tape echo, spring reverb, 20 factory scenes and 32 places for your own sounds.",
+  "author": "Skylark Sound Design",
+  "kinds": [
+    "synth"
+  ],
+  "image": "docs/card.jpg",
+  "color": "#FF2C3A",
+  "sounds": "licensed: M-VAVE FM-1 V15 recovery image and factory DX7 bank, Apache-2.0 - Jekyll/Hyde's own sounds are all synthesised",
+  "verify": "hub-e59fec17"
+}
