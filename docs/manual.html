@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JEKYLL/HYDE — User Manual</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm 17mm;
+    @bottom-center { content: counter(page); font: 9pt "Helvetica Neue", Arial, sans-serif; color: #888; }
+    @bottom-left { content: "JEKYLL/HYDE 1.0 · User Manual"; font: 8pt "Helvetica Neue", Arial, sans-serif; color: #aaa; }
+  }
+  @page :first { margin: 0; @bottom-center { content: none; } @bottom-left { content: none; } }
+  :root { --j: #2b9fd6; --h: #d8283a; --gold: #e0a020; --ink: #1d1d22; --dim: #6b6b75; --rule: #e2e2e8; --soft: #f5f5f8; }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.5 "Helvetica Neue", Arial, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4mm; letter-spacing: .5px; break-after: avoid; }
+  h1 .n { color: var(--gold); margin-right: 3mm; }
+  h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 4mm 0 1mm; break-after: avoid; text-transform: uppercase; letter-spacing: .6px; color: var(--dim); }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  .chapter { break-before: page; }
+  .j { color: var(--j); font-weight: 700; } .h { color: var(--h); font-weight: 700; } .g { color: var(--gold); font-weight: 700; }
+  b.k, .k { font-family: "Menlo", "Courier New", monospace; font-weight: 700; font-size: 9pt; background: var(--soft); border: 1px solid var(--rule); border-radius: 3px; padding: 0 1.2mm; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 9pt; break-inside: auto; }
+  tr { break-inside: avoid; }
+  th { text-align: left; background: var(--ink); color: #fff; font-weight: 600; padding: 1.4mm 2mm; }
+  td { padding: 1.3mm 2mm; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafc; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  table.wide td:first-child { white-space: normal; }
+  .note { border-left: 3px solid var(--gold); background: #fdf7ea; padding: 2mm 3mm; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  .warn { border-left: 3px solid var(--h); background: #fdeef0; padding: 2mm 3mm; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  .shots { display: flex; gap: 5mm; margin: 2mm 0 4mm; break-inside: avoid; }
+  .shots figure { margin: 0; flex: 1; text-align: center; }
+  .shots img { width: 100%; max-width: 62mm; image-rendering: pixelated; border-radius: 2mm; }
+  .shots figcaption { font-size: 8.5pt; color: var(--dim); margin-top: 1mm; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .twin { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin: 3mm 0 5mm; }
+  .twin > div { border-radius: 2mm; padding: 3mm 4mm; color: #fff; }
+  .twin .jb { background: var(--j); } .twin .hb { background: var(--h); }
+  .twin h2 { margin: 0 0 1.5mm; color: #fff; }
+  .twin p { margin: 0; font-size: 9.5pt; }
+
+  /* cover */
+  .cover { height: 297mm; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .cover img { width: 120mm; image-rendering: pixelated; }
+  .cover .t { font-size: 30pt; font-weight: 800; letter-spacing: 2px; margin-top: 10mm; }
+  .cover .t .j, .cover .t .h { font-weight: 800; }
+  .cover .s { font-size: 12pt; color: #bbb; margin-top: 2mm; }
+  .cover .m { font-size: 10pt; color: var(--gold); margin-top: 18mm; letter-spacing: 3px; }
+
+  /* contents */
+  .toc { list-style: none; padding: 0; columns: 1; font-size: 11pt; }
+  .toc li { display: flex; border-bottom: 1px dotted #ccc; padding: 1.6mm 0; margin: 0; }
+  .toc li span:first-child { color: var(--gold); width: 10mm; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <img src="../out/screen_0e_intro_end.png" alt="">
+  <div class="m">USER MANUAL</div>
+  <div class="s">Version 1.0 · Firmware for the M-VAVE FM-1</div>
+</section>
+
+<section class="chapter">
+  <h1>Contents</h1>
+  <ol class="toc">
+    <li><span>1</span><span>Welcome</span></li>
+    <li><span>2</span><span>Installing and safety</span></li>
+    <li><span>3</span><span>Quick start</span></li>
+    <li><span>4</span><span>The panel</span></li>
+    <li><span>5</span><span>Modes, TRANSFORM and MORPH</span></li>
+    <li><span>6</span><span>Sounds: factory scenes, saving and INIT</span></li>
+    <li><span>7</span><span>Edit pages</span></li>
+    <li><span>8</span><span>Tape echo and spring</span></li>
+    <li><span>9</span><span>Step sequencer</span></li>
+    <li><span>10</span><span>Arpeggiators</span></li>
+    <li><span>11</span><span>GLOBAL, tempo and sync</span></li>
+    <li><span>12</span><span>MIDI and the Circuit Tracks</span></li>
+    <li><span>13</span><span>Backing up sounds to a computer</span></li>
+    <li><span>14</span><span>Troubleshooting</span></li>
+    <li><span>A</span><span>MIDI CC map</span></li>
+  </ol>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">1</span>Welcome</h1>
+  <p>JEKYLL/HYDE turns the M-VAVE FM-1 into a dedicated instrument with two monophonic analog-style synthesizers. They have opposite personalities. You can play them one at a time, split across the keyboard, or layered, and blend them with a single knob.</p>
+  <div class="twin">
+    <div class="jb"><h2>JEKYLL</h2><p>Smooth, liquid and polite, with a solid low end. Saw and pulse with PWM, a sub-oscillator and noise into a warm 4-pole ladder filter, with audio-rate filter FM. Inspired by a classic 1980s single-oscillator mono synth.</p></div>
+    <div class="hb"><h2>HYDE</h2><p>Gritty, unstable and screaming. Triangle, saw, pulse or noise, pitch drift and overdrive into an aggressive 2-pole filter that clips in its resonance, plus an extra clipper called TEETH. Inspired by a classic 1970s semi-modular mono synth.</p></div>
+  </div>
+  <p>Each engine has its own <b>step sequencer</b> and <b>arpeggiator</b>. Both are stored with the sound. A shared <b>tape echo</b> and <b>spring reverb</b> sit on the output, and each engine has its own send to them. There are 20 factory scenes and 32 places for your own sounds.</p>
+  <h2>What changes on the FM-1</h2>
+  <p>The panel is Jekyll/Hyde only. The FM-1's own screens (DX7, 303 and 808 editors, mixer, project browser, Bluetooth page) are not part of this firmware, and its own step sequencer is not used. Its arpeggiator runs the two Jekyll/Hyde arpeggios. To get the full stock FM-1 back, install M-VAVE's official firmware again (chapter 2).</p>
+  <h2>Colors on screen</h2>
+  <p><span class="j">Cyan</span> means Jekyll, <span class="h">red</span> means Hyde, and <span class="g">gold</span> means both (SPLIT or LAYER) or something active, such as the step cursor.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">2</span>Installing and safety</h1>
+  <h2>Installing</h2>
+  <ol>
+    <li><b>Back up</b> your projects, voices and samples with M-VAVE's tools first.</li>
+    <li>Connect the FM-1 to the computer with a USB <b>data</b> cable, directly rather than through a hub.</li>
+    <li>Open the Jekyll/Hyde update page (<span class="k">update.html</span>) in <b>Chrome or Edge</b>. Always open it in a new tab after a new build, so the browser cannot show an old copy.</li>
+    <li>Follow the page. Keep USB and power connected until it says it has finished.</li>
+  </ol>
+  <p>If the page says the firmware is <b>the same version</b> as the one installed, that version is already on the FM-1. A changed build gets a new identity automatically.</p>
+  <div class="warn"><b>Never use "Force flash".</b> If the update will not install without forcing (for example from a different firmware), stop. Go back to M-VAVE's official firmware with the workbench's restore first.</div>
+  <div class="warn"><b>Do not unplug during an update.</b> An interrupted write is the most common way to damage the firmware of any device. If it happens anyway, open the same update page again: the FM-1 stays in update mode and the update can be resumed.</div>
+  <h2>What the firmware touches</h2>
+  <ul>
+    <li>The boot area, the update loader, the Flash driver, the memory layout and the packaging are M-VAVE's own, unchanged. Only the application differs.</li>
+    <li>Jekyll/Hyde never writes to Flash itself. Settings use the FM-1's normal settings storage. Your sounds use the FM-1's normal DX7 voice-bank storage (banks 3 and 4), through the same safe, journaled path M-VAVE's tools use.</li>
+    <li>The build tools refuse firmware that is too big to fit, so an oversized build never reaches the FM-1.</li>
+  </ul>
+  <h2>SAFE MODE</h2>
+  <p>Hold <b class="k">HOME</b> while switching the FM-1 on. The screen shows SAFE MODE and none of Jekyll/Hyde's engines, effects or intro start. The USB update path keeps working, so you can always reinstall firmware from here.</p>
+  <h2>Going back to the stock FM-1</h2>
+  <p>Install M-VAVE's official firmware with their FM1 workbench. Your Jekyll/Hyde sounds stay in DX7 banks 3 and 4, where they appear as odd-sounding DX7 voices. Send new DX7 banks there with the workbench to replace them.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">3</span>Quick start</h1>
+  <ol>
+    <li>Switch on. The intro plays (any button or key skips it), then the <b>play page</b> appears. About 3 seconds after power-on, the sound you saved last comes back.</li>
+    <li>Play the keys. <b class="k">OCT−</b> and <b class="k">OCT+</b> move the keyboard up to 3 octaves either way.</li>
+    <li>Turn <b class="k">E7</b> to step through the sound places. 01–20 are the factory scenes.</li>
+    <li>Press <b class="k">SCL</b> to change mode: JEKYLL → HYDE → SPLIT → LAYER.</li>
+    <li>Press <b class="k">EDIT</b> to <b>TRANSFORM</b>: in JEKYLL mode, Mr. Hyde emerges, and the other way round.</li>
+    <li>Turn <b class="k">E2</b> for <b>MORPH</b>, the balance between the two.</li>
+    <li>Turn <b class="k">E3</b>–<b class="k">E6</b> to tweak the four main controls shown at the bottom of the screen.</li>
+    <li>Turn <b class="k">E1</b> to go through the edit pages. <b class="k">HOME</b> takes you back to the play page.</li>
+    <li>To keep a sound, press <b class="k">SAVE</b>, choose a place with <b class="k">E7</b>, then press <b class="k">SAVE</b> again.</li>
+  </ol>
+  <div class="shots">
+    <figure><img src="../out/screen_2_play_split.png" alt=""><figcaption>Play page, SPLIT mode</figcaption></figure>
+    <figure><img src="../out/screen_3_play_layer_toast.png" alt=""><figcaption>LAYER mode: EDIT moves the focus</figcaption></figure>
+  </div>
+  <h2>Reading the play page</h2>
+  <ul>
+    <li><b>Top:</b> the JEKYLL/HYDE logo and the mode. In SPLIT mode it also shows the split note.</li>
+    <li><b>Below:</b> the place number and the sound name.</li>
+    <li><b>Two panels:</b> one for each engine, with the MIDI channel that reaches it, the note it plays and a level meter. A filled title bar marks the engine in focus. A lit border shows that the engine is reachable from the keys.</li>
+    <li><b>MORPH bar:</b> from J (Jekyll only) to H (Hyde only). In the middle, both play at full level.</li>
+    <li><b>Keyboard strip:</b> shows which part of the keyboard plays which engine.</li>
+    <li><b>Bottom:</b> the four controls on E3–E6, for the engine in focus.</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">4</span>The panel</h1>
+  <table>
+    <tr><th>Control</th><th>Function</th></tr>
+    <tr><td>E1</td><td>Page: the play page, then the edit pages of the engine in focus</td></tr>
+    <tr><td>E2</td><td>MORPH (on the arpeggiator page: SWING)</td></tr>
+    <tr><td>E3–E6</td><td>The four controls on screen</td></tr>
+    <tr><td>E7</td><td>Sound place 01–32</td></tr>
+    <tr><td>EDIT</td><td>TRANSFORM (chapter 5)</td></tr>
+    <tr><td>SCL</td><td>Mode: JEKYLL → HYDE → SPLIT → LAYER</td></tr>
+    <tr><td>ENV / LFO</td><td>Jump to the envelope or modulation page (press again to go back)</td></tr>
+    <tr><td>FX</td><td>Jump to the effect pages and back</td></tr>
+    <tr><td>OCT− / OCT+</td><td>Keyboard octave, ±3</td></tr>
+    <tr><td>HOME</td><td>Back to the play page. Held at power-on: SAFE MODE</td></tr>
+    <tr><td>SEQ</td><td>The step sequencer of the engine in focus. Press again to go back</td></tr>
+    <tr><td>PLAY</td><td>Start or stop both sequences</td></tr>
+    <tr><td>REC</td><td>Live recording into the sequences, on or off</td></tr>
+    <tr><td>ARP</td><td>Tap: the arpeggiator of the engine in focus on or off. Hold: the arpeggiator page</td></tr>
+    <tr><td>SAVE</td><td>Save the sound to a place. On the GLOBAL page: send to the computer (chapter 13)</td></tr>
+    <tr><td>GLO</td><td>Tap: the GLOBAL page. Hold GLO and press a key: set the split point</td></tr>
+    <tr><td>MASTER knob</td><td>Master volume, as on the stock FM-1</td></tr>
+  </table>
+  <h2>Encoders</h2>
+  <p>The encoders accelerate. Slow turns move one step per click, and fast turns move up to 8 steps per click, so 0 to 127 takes about 17 quick clicks. Lists of options and note values always move one entry per click.</p>
+  <h2>Lights</h2>
+  <p>All buttons are lit while the FM-1 is on. PLAY, REC and ARP blink on the beat while active. REC also blinks while it is armed. The keys light while you hold them, and in SPLIT mode the split key stays lit.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">5</span>Modes, TRANSFORM and MORPH</h1>
+  <table>
+    <tr><th>Mode</th><th>The keys and the perform channel (MIDI ch 3) play</th><th>Knobs and ch-3 CCs edit</th></tr>
+    <tr><td><span class="j">JEKYLL</span></td><td>Jekyll</td><td>Jekyll</td></tr>
+    <tr><td><span class="h">HYDE</span></td><td>Hyde</td><td>Hyde</td></tr>
+    <tr><td><span class="g">SPLIT</span></td><td>Jekyll below the split point, Hyde from the split point up</td><td>The engine in focus</td></tr>
+    <tr><td><span class="g">LAYER</span></td><td>Both play every note</td><td>The engine in focus</td></tr>
+  </table>
+  <h2>TRANSFORM (EDIT)</h2>
+  <p>In JEKYLL or HYDE mode, TRANSFORM is the potion: the instrument swaps personality ("MR. HYDE EMERGES", "DR. JEKYLL RETURNS"). In SPLIT or LAYER mode it switches which engine is <b>in focus</b>, meaning which one the knobs, edit pages, SEQ and ARP work on.</p>
+  <h2>MORPH (E2)</h2>
+  <p>Fully left plays Jekyll only, the middle plays both at full level, and fully right plays Hyde only. In LAYER mode, MORPH is how you blend the two characters.</p>
+  <h2>Split point</h2>
+  <p>Hold <b class="k">GLO</b> and press a key. That key becomes the first note that goes to Hyde. The default is C4.</p>
+  <p>Notes remember which engine they started on, so changing mode or split point while you hold notes never leaves a note hanging.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">6</span>Sounds: factory scenes, saving and INIT</h1>
+  <p>There are 32 sound places, chosen with <b class="k">E7</b>. Places <b>01–20</b> hold the factory scenes and <b>21–32</b> start as <b>INIT</b>, a plain starting point. When you save your own sound to a place, it replaces what was there and is shown as <b>USER</b> plus its number, for example USER 05. A place you have saved to shows your sound instead of the factory scene.</p>
+  <p>A sound holds everything: the mode, split point and MORPH, every setting of both engines, the effect sends and the echo and spring settings, both sequences and both arpeggiators.</p>
+  <h2>Saving</h2>
+  <ol>
+    <li>Press <b class="k">SAVE</b>.</li>
+    <li>Choose a place with <b class="k">E7</b>.</li>
+    <li>Press <b class="k">SAVE</b> again. Any other button or a key cancels.</li>
+  </ol>
+  <p>Saving pauses the FM-1 for a moment while it writes. The sound you saved last comes back about 3 seconds after power-on. On the SEQ, ARP and note-sequence pages, SAVE stores only the sequences.</p>
+  <h2>Factory scenes</h2>
+  <p>Made on the FM-1 by Skylark Sound Design. Each scene brings its own arpeggiator settings. The ones marked ARP start with the arpeggio running. Sequences start empty.</p>
+  <table>
+    <tr><th>#</th><th>Name</th><th>Mode</th><th>#</th><th>Name</th><th>Mode</th></tr>
+    <tr><td>01</td><td>FIRST CONTACT</td><td>SPLIT</td><td>11</td><td>SYNC DEAL</td><td>SPLIT · ARP J+H</td></tr>
+    <tr><td>02</td><td>ELECTROBOY</td><td>SPLIT</td><td>12</td><td>JH ELECTRIC</td><td>SPLIT · MORPH 16</td></tr>
+    <tr><td>03</td><td>DUALITY</td><td>LAYER</td><td>13</td><td>HYDE THE PAIN</td><td>SPLIT</td></tr>
+    <tr><td>04</td><td>ARPEGGI EATER</td><td>SPLIT · ARP J+H</td><td>14</td><td>YE OLE SCHOOL</td><td>SPLIT</td></tr>
+    <tr><td>05</td><td>ACID HOUSER</td><td>SPLIT</td><td>15</td><td>DYNASTIC DUO</td><td>SPLIT</td></tr>
+    <tr><td>06</td><td>MINI POPPER</td><td>SPLIT · MORPH 80</td><td>16</td><td>YOU THE PLAYA</td><td>SPLIT</td></tr>
+    <tr><td>07</td><td>SYNTH HOPPER</td><td>SPLIT</td><td>17</td><td>SIMPLETON</td><td>SPLIT</td></tr>
+    <tr><td>08</td><td>DAFT PLAYER</td><td>LAYER · ARP J</td><td>18</td><td>SINGLES NIGHT</td><td>HYDE</td></tr>
+    <tr><td>09</td><td>CLASSY MATES</td><td>SPLIT · ARP J+H</td><td>19</td><td>60S ORCHESTRA</td><td>LAYER</td></tr>
+    <tr><td>10</td><td>DRUM AND BASS</td><td>SPLIT</td><td>20</td><td>2 FINGER MAESTR0</td><td>SPLIT · ARP J+H</td></tr>
+  </table>
+  <p>All SPLIT scenes split at C4.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">7</span>Edit pages</h1>
+  <p>Turn <b class="k">E1</b> to go from the play page through the edit pages of the engine in focus. <b class="k">E3</b>–<b class="k">E6</b> set the four controls on each page. <b class="k">ENV</b>, <b class="k">LFO</b> and <b class="k">FX</b> jump straight to those pages.</p>
+  <div class="shots">
+    <figure><img src="../out/screen_4_edit_jekyll_vcf.png" alt=""><figcaption>Jekyll VCF</figcaption></figure>
+    <figure><img src="../out/screen_7_edit_hyde_chaos.png" alt=""><figcaption>Hyde CHAOS</figcaption></figure>
+    <figure><img src="../out/screen_9_edit_hyde_teeth.png" alt=""><figcaption>Hyde TEETH</figcaption></figure>
+  </div>
+  <table class="wide">
+    <tr><th>Page</th><th><span style="color:#8fd3f5">JEKYLL</span> E3 · E4 · E5 · E6</th><th>Page</th><th><span style="color:#ff8b96">HYDE</span> E3 · E4 · E5 · E6</th></tr>
+    <tr><td>VCO</td><td>RANGE · TUNE · PW · PWM SRC</td><td>VCO</td><td>RANGE · PITCH · FINE · WAVE</td></tr>
+    <tr><td>MIXER</td><td>SAW · PULSE · SUB · NOISE</td><td>CHAOS</td><td>GRIT · UNSTABLE · PW · MG&gt;PW</td></tr>
+    <tr><td>VCF</td><td>CUTOFF · RESO · ENV · KYBD</td><td>VCF</td><td>CUTOFF · SCREAM · ENV · KYBD</td></tr>
+    <tr><td>LIQUID</td><td>SUB OCT · WARMTH · FILTER FM · FM SRC</td><td>EG</td><td>ATTACK · HOLD · DECAY · SUSTAIN</td></tr>
+    <tr><td>ENV</td><td>ATTACK · DECAY · SUSTAIN · RELEASE</td><td>MUTATE</td><td>RELEASE · EG&gt;PITCH · MG&gt;VCF · VELOCITY</td></tr>
+    <tr><td>LFO</td><td>SYNC · RATE · WAVE · VIBRATO</td><td>MG</td><td>RATE · SHAPE · MG&gt;PITCH · PRIORITY</td></tr>
+    <tr><td>PLAY</td><td>GLIDE · GLIDE MODE · BEND · VCA</td><td>PLAY</td><td>GLIDE · GLIDE MODE · BEND · VOLUME</td></tr>
+    <tr><td>OUT</td><td>VOLUME · PAN · LFO&gt;VCF · VELOCITY</td><td>TEETH</td><td>TEETH · POSITION · PAN · NOISE</td></tr>
+    <tr><td>GATE</td><td>TRIGGER</td><td></td><td></td></tr>
+    <tr><td>FX</td><td>ECHO SEND · SPRNG SEND · ECHO VOL · SPRNG VOL</td><td>FX</td><td>same as Jekyll</td></tr>
+    <tr><td>ECHO</td><td>HEADS · RATE · INTENSITY · TONE</td><td>ECHO</td><td>shared</td></tr>
+    <tr><td>TAPE</td><td>SYNC · PING PONG · WOW</td><td>TAPE</td><td>shared</td></tr>
+    <tr><td>SPRING</td><td>DECAY · TONE · DRIP</td><td>SPRING</td><td>shared</td></tr>
+  </table>
+
+  <div class="two">
+  <div>
+  <h3>Jekyll in short</h3>
+  <ul>
+    <li><b>RANGE</b>: 16' / 8' / 4' / 2'. <b>TUNE</b>: ±50 cents.</li>
+    <li><b>PW</b> and <b>PWM SRC</b>: pulse width, modulated by the LFO, by hand (MAN) or by the envelope.</li>
+    <li><b>MIXER</b>: levels of saw, pulse, sub-oscillator and noise.</li>
+    <li><b>SUB OCT</b>: −1 octave, −2 octaves, or −2 octaves as a narrow pulse.</li>
+    <li><b>WARMTH</b>: soft drive into the filter.</li>
+    <li><b>FILTER FM</b> and <b>FM SRC</b>: the oscillator (OSC) or the sub (SUB) modulates the cutoff at audio rate, for metallic, growling tones.</li>
+    <li><b>KYBD</b>: how much the cutoff follows the keys.</li>
+    <li><b>LFO</b>: SYNC FREE (0.1–38 Hz) or TEMPO (note values locked to the tempo). Waves: triangle, square, sample &amp; hold and noise. <b>VIBRATO</b> is LFO to pitch.</li>
+    <li><b>GLIDE MODE</b>: OFF, ON, or AUTO (glide only when notes are played legato).</li>
+    <li><b>VCA</b>: ENV, shaped by the envelope, or GATE, simply on while a key is held.</li>
+    <li><b>TRIGGER</b>: G+T (each new key retriggers), GATE (legato does not retrigger) or LFO (the LFO retriggers the envelope).</li>
+  </ul>
+  </div>
+  <div>
+  <h3>Hyde in short</h3>
+  <ul>
+    <li><b>RANGE</b>: 32' / 16' / 8' / 4'. <b>PITCH</b> coarse, <b>FINE</b> ±50 cents.</li>
+    <li><b>WAVE</b>: triangle, saw, pulse or noise. <b>NOISE</b> on the TEETH page chooses white or pink.</li>
+    <li><b>GRIT</b>: overdrive before the filter. <b>UNSTABLE</b>: pitch drift.</li>
+    <li><b>SCREAM</b>: resonance. The filter clips inside its own feedback and screams, rather than just ringing.</li>
+    <li><b>HOLD</b>: a plateau at full level before the decay starts.</li>
+    <li><b>EG&gt;PITCH</b>: the envelope bends the pitch, up to ±24 semitones (centre = off). Good for toms and zaps.</li>
+    <li><b>MG</b>: Hyde's LFO. <b>SHAPE</b> morphs from a falling ramp through triangle to a rising ramp.</li>
+    <li><b>PRIORITY</b>: LOW (the lowest held note wins) or LAST.</li>
+    <li><b>TEETH</b>: an extra hard clipper. <b>POSITION</b>: PRE (before the filter) or POST (after it).</li>
+  </ul>
+  </div>
+  </div>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">8</span>Tape echo and spring</h1>
+  <p>Both engines feed a shared <b>tape echo</b> and <b>spring reverb</b>. On each engine's <b>FX</b> page, <b>ECHO SEND</b> and <b>SPRNG SEND</b> set how much of that engine goes into the effects. These sends belong to the sound. Everything else on the ECHO, TAPE and SPRING pages, and the two return volumes, are master settings shared by both engines.</p>
+  <div class="shots">
+    <figure><img src="../out/screen_9c_edit_hyde_fx.png" alt=""><figcaption>FX</figcaption></figure>
+    <figure><img src="../out/screen_9d_edit_hyde_echo.png" alt=""><figcaption>ECHO</figcaption></figure>
+    <figure><img src="../out/screen_9f_edit_hyde_spring.png" alt=""><figcaption>SPRING</figcaption></figure>
+  </div>
+  <h2>Tape echo</h2>
+  <ul>
+    <li><b>HEADS</b>: three playback heads in seven combinations: 1, 2, 3, 1+2, 2+3, 1+3 and 1+2+3.</li>
+    <li><b>RATE</b>: the tape speed. Head 3 goes from 600 ms down to 150 ms. Speed changes glide, so the repeats bend in pitch, just like on tape.</li>
+    <li><b>INTENSITY</b>: the feedback. Around 50 % the repeats fade quickly, around 70 % slowly, and above about 85 % the echo runs away into self-oscillation.</li>
+    <li><b>TONE</b>: darker or brighter repeats. <b>WOW</b>: tape wow and flutter.</li>
+    <li><b>SYNC</b> (TAPE page): RATE becomes note values of the tempo, from 1/32 to 1/2T. Use HEADS 3 for a plain tempo delay.</li>
+    <li><b>PING PONG</b> (TAPE page): every other repeat jumps to the other side of the stereo image.</li>
+  </ul>
+  <h2>Spring</h2>
+  <p>A stereo spring reverb with a dark, boingy character. <b>DECAY</b> runs from 0.6 to 4.8 s, <b>TONE</b> sets how dark it is, and <b>DRIP</b> sets how much the springs chirp.</p>
+  <p>When a scene is loaded, the echo and spring are reset to their defaults before the scene applies its own values.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">9</span>Step sequencer</h1>
+  <p>Jekyll and Hyde each have a step sequencer of up to 32 steps, in classic mono-synth style. Both sequences are stored with the sound.</p>
+  <div class="shots">
+    <figure><img src="../out/screen_1a_seq_entry.png" alt=""><figcaption>Step entry</figcaption></figure>
+    <figure><img src="../out/screen_1d_seq_run.png" alt=""><figcaption>Running</figcaption></figure>
+  </div>
+  <h2>Entering steps</h2>
+  <ol>
+    <li>Press <b class="k">SEQ</b>. The page shows the sequence of the engine in focus. <b class="k">E1</b> or <b class="k">EDIT</b> switches between Jekyll and Hyde.</li>
+    <li>With the sequencer stopped, press keys. Each note goes into the step at the gold cursor, plays, and the cursor moves on. To <b>tie</b> two notes, hold the previous key while you press the next one.</li>
+    <li><b class="k">ENV</b> enters a <b>REST</b>. <b class="k">LFO</b> adds a <b>TIE</b>, so the step before the cursor slides into the next (press again to undo). <b class="k">FX</b> steps <b>BACK</b> one step and turns that step into a rest.</li>
+    <li><b class="k">E7</b> moves the cursor.</li>
+    <li>Press <b class="k">SEQ</b> again to go back.</li>
+  </ol>
+  <table>
+    <tr><th>Control</th><th>Function</th></tr>
+    <tr><td>E3 LENGTH</td><td>1–32 steps (16 when new)</td></tr>
+    <tr><td>E4 RATE</td><td>1/8, 1/8T, 1/16 or 1/16T of the tempo</td></tr>
+    <tr><td>E5 GATE</td><td>25 / 50 / 75 / 100 %. At 100 % each note fills its whole step</td></tr>
+    <tr><td>E6 KEY TR</td><td>Key transpose on or off</td></tr>
+  </table>
+  <h2>Playing and recording</h2>
+  <ul>
+    <li><b class="k">PLAY</b> starts both sequences together from step 1 and stops them.</li>
+    <li>While a sequence runs with <b>KEY TR</b> on, the keys transpose it (its first note means "no transposition"). With KEY TR off, you play over it.</li>
+    <li>An empty sequence never takes over the keys, so you can play one engine by hand while the other's sequence runs.</li>
+    <li><b class="k">REC</b> turns live recording on. While the sequences run, every key that reaches an engine goes into the nearest step and plays at once. In SPLIT mode, each half records into its own engine. Pressed while stopped, REC arms and starts recording when PLAY starts.</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">10</span>Arpeggiators</h1>
+  <p>Each engine has its own arpeggiator. When it is on, the keys reach that engine through the arpeggiator, so one engine can arpeggiate while the other plays normally (in SPLIT or LAYER mode).</p>
+  <div class="shots">
+    <figure><img src="../out/screen_1b_arp.png" alt=""><figcaption>Arpeggiator page</figcaption></figure>
+    <figure style="flex:1.6; text-align:left">
+      <table>
+        <tr><th>Control</th><th>Function</th></tr>
+        <tr><td>ARP tap</td><td>Arpeggiator of the engine in focus on / off</td></tr>
+        <tr><td>ARP hold</td><td>Opens this page</td></tr>
+        <tr><td>E1</td><td>Jekyll or Hyde</td></tr>
+        <tr><td>E3 RATE</td><td>1/4, 1/8, 1/16, 1/32</td></tr>
+        <tr><td>E4 DIRECTION</td><td>UP, DOWN, UP-DN, RANDOM</td></tr>
+        <tr><td>E5 RANGE</td><td>1–4 octaves</td></tr>
+        <tr><td>E6 GATE</td><td>25–100 %</td></tr>
+        <tr><td>E2 SWING</td><td>Swing amount</td></tr>
+        <tr><td>E7 HOLD</td><td>ON latches the chord after you let go</td></tr>
+      </table>
+    </figure>
+  </div>
+  <h2>In time with each other</h2>
+  <p>The sequencers and arpeggiators run on the same clock. A key that starts an arpeggio while a sequence (or the other arpeggio) is running waits for the next beat of the arpeggio's rate, at most one arpeggio step, so everything lines up. PLAY pressed while an arpeggio is running starts the sequences on its next beat. The one exception is an arpeggio latched with HOLD and edited while it plays: it restarts on its own and is not pulled back into time.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">11</span>GLOBAL, tempo and sync</h1>
+  <div class="shots">
+    <figure><img src="../out/screen_1c_global.png" alt=""><figcaption>GLOBAL page</figcaption></figure>
+    <figure style="flex:1.6; text-align:left">
+      <table>
+        <tr><th>Control</th><th>Function</th></tr>
+        <tr><td>E3 PERFORM</td><td>MIDI channel of the perform channel (default 3)</td></tr>
+        <tr><td>E4 HYDE</td><td>MIDI channel that always plays Hyde (default 4)</td></tr>
+        <tr><td>E5 CLOCK</td><td>INT (the FM-1's own tempo) or MIDI (follow incoming MIDI clock)</td></tr>
+        <tr><td>E6 TEMPO</td><td>The FM-1's tempo, used when CLOCK is INT</td></tr>
+        <tr><td>E7 CC MAP</td><td>CIRCUIT or STANDARD (chapter 12)</td></tr>
+        <tr><td>SAVE tap</td><td>SEND SCENE: the current sound to the computer</td></tr>
+        <tr><td>SAVE hold 1 s</td><td>SEND ALL: every saved sound to the computer</td></tr>
+        <tr><td>GLO / HOME</td><td>Back</td></tr>
+      </table>
+    </figure>
+  </div>
+  <p>The channel, clock and tempo settings are saved automatically. CC MAP is not saved: it is CIRCUIT every time the FM-1 starts.</p>
+  <h2>Following another device</h2>
+  <p>To sync to a Circuit Tracks, a DAW or another clock, set <b>CLOCK</b> to <b>MIDI</b>. With INT, the sequences and arpeggiators follow the FM-1's own tempo even if MIDI clock comes in. MIDI Start restarts the arpeggiators and running sequences together on beat 1. The tempo-synced LFO and the echo's SYNC follow the incoming tempo too.</p>
+  <p>Saving a sound pauses the FM-1 for a moment. With MIDI clock running, the sequences catch up the missed clock ticks quietly, without rushing afterwards.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">12</span>MIDI and the Circuit Tracks</h1>
+  <table>
+    <tr><th>MIDI channel</th><th>Plays</th></tr>
+    <tr><td>Channel 3 (perform)</td><td>Routed by the mode, like the FM-1's keys. Its CCs edit the engine in focus</td></tr>
+    <tr><td>Channel 4</td><td>Always Hyde. Its CCs always edit Hyde</td></tr>
+  </table>
+  <p>In <b>JEKYLL</b> and <b>HYDE</b> mode, channel 3 always plays and edits Jekyll, and channel 4 plays Hyde, whichever engine is selected on the panel. This gives a clean two-track setup. In SPLIT and LAYER mode, channel 3 plays both, by the mode, as the keys do.</p>
+  <p><b>Program Change</b> 0–19 on the perform channel loads factory scenes 01–20, with their arpeggiator settings. The channels can be changed on the GLOBAL page.</p>
+  <h2>Novation Circuit Tracks</h2>
+  <table>
+    <tr><th>Circuit Tracks</th><th>FM-1</th></tr>
+    <tr><td>MIDI track 1 → channel 3</td><td>Perform channel (Jekyll in JEKYLL mode)</td></tr>
+    <tr><td>MIDI track 2 → channel 4</td><td>Hyde</td></tr>
+  </table>
+  <p>With CC MAP set to <b>CIRCUIT</b> (the default), the eight macros of the Circuit Tracks' default MIDI template play these controls. <b>STANDARD</b> uses the full CC map in the appendix, for a DAW or other controllers.</p>
+  <table>
+    <tr><th>Macro</th><th>CC</th><th>Jekyll</th><th>Hyde</th></tr>
+    <tr><td>1</td><td>1</td><td>OSC blend: saw → saw + sub → sub, saw and square → all three → square</td><td>Waveform</td></tr>
+    <tr><td>2</td><td>2</td><td>Pulse width / PWM depth</td><td>Pulse width</td></tr>
+    <tr><td>3</td><td>5</td><td>Sustain</td><td>Sustain</td></tr>
+    <tr><td>4</td><td>11</td><td>Decay</td><td>Decay</td></tr>
+    <tr><td>5</td><td>12</td><td>Cutoff</td><td>Cutoff</td></tr>
+    <tr><td>6</td><td>13</td><td>Resonance</td><td>SCREAM</td></tr>
+    <tr><td>7</td><td>71</td><td>LFO → pitch</td><td>MG → pitch</td></tr>
+    <tr><td>8</td><td>74</td><td>Echo send</td><td>Echo send</td></tr>
+  </table>
+  <p>Only incoming MIDI is translated. The FM-1's panel works the same in both settings. Remember to set GLOBAL CLOCK to MIDI so the sequences follow the Circuit Tracks.</p>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">13</span>Backing up sounds to a computer</h1>
+  <p>Sounds can be sent from the FM-1 to a computer over USB and collected with the receiver page, <span class="k">scene-receiver.html</span>, which comes with the firmware.</p>
+  <ol>
+    <li>Connect the FM-1 with a USB data cable and open <span class="k">scene-receiver.html</span> in <b>Chrome or Edge</b>.</li>
+    <li>Allow MIDI <b>with SysEx</b> when the browser asks. The page lists the MIDI inputs it has found. The FM-1 should be among them.</li>
+    <li>On the FM-1, press <b class="k">GLO</b> to open the GLOBAL page, then use one of the two ways below.</li>
+  </ol>
+  <table>
+    <tr><th>Action</th><th>Sends</th><th>The FM-1 shows</th></tr>
+    <tr><td>Tap SAVE</td><td><b>SEND SCENE</b>: the sound you are playing now. Type a name on the page first</td><td>SCENE SENT</td></tr>
+    <tr><td>Hold SAVE 1 s</td><td><b>SEND ALL</b>: every saved sound, with its arpeggiator settings, as USER 01 … USER 32</td><td>SENT nn SOUNDS, or NO USER SOUNDS</td></tr>
+  </table>
+  <p>The page collects one line of text per sound. Press <b>Save to file</b> (or <b>Copy all</b>) and keep the file somewhere safe. Sequences are not sent.</p>
+  <div class="note">If the FM-1 shows <b>CONNECT USB</b>, it does not see a computer: try another cable (some only charge) and connect directly, not through a hub. If the FM-1 says SENT but the page shows nothing, check that SysEx was allowed and that the FM-1 is listed among the inputs, then reload the page.</div>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">14</span>Troubleshooting</h1>
+  <table class="wide">
+    <tr><th style="width:38%">Problem</th><th>What to do</th></tr>
+    <tr><td>The FM-1 hangs or behaves oddly at start</td><td>Switch on while holding <b>HOME</b> (SAFE MODE) and reinstall the firmware.</td></tr>
+    <tr><td>The update page says "same version"</td><td>That firmware is already installed. After a new build, open the new <span class="k">update.html</span> in a new tab.</td></tr>
+    <tr><td>A factory scene shows as USER nn</td><td>You have saved your own sound in that place. Your saved sound is shown instead of the factory scene.</td></tr>
+    <tr><td>The sequence does not follow the Circuit Tracks / DAW</td><td>Set GLOBAL <b>CLOCK</b> to <b>MIDI</b>, and make sure the other device sends clock.</td></tr>
+    <tr><td>Selecting Hyde on the panel changes what a MIDI track plays</td><td>Use JEKYLL or HYDE mode for two-track playing: channel 3 then always plays Jekyll and channel 4 plays Hyde.</td></tr>
+    <tr><td>Keys play nothing on one engine</td><td>Check the mode and the split point, and MORPH (fully left or right silences one engine). With an arpeggiator on, the keys go through it. Turn it off with a tap on ARP.</td></tr>
+    <tr><td>The echo keeps growing by itself</td><td>INTENSITY above about 85 % self-oscillates. Turn it down.</td></tr>
+    <tr><td>CONNECT USB when sending</td><td>Use a USB data cable, connected directly to the computer.</td></tr>
+    <tr><td>The receiver page receives nothing</td><td>Allow MIDI with SysEx, check that the FM-1 is listed as an input, and reload the page.</td></tr>
+  </table>
+</section>
+
+<section class="chapter">
+  <h1><span class="n">A</span>MIDI CC map</h1>
+  <p>This is the STANDARD map. Channel-3 CCs go to the engine in focus, and channel-4 CCs always go to Hyde. Stepped controls divide 0–127 into equal zones.</p>
+  <table class="wide">
+    <tr><th>CC</th><th>Jekyll</th><th>Hyde</th></tr>
+    <tr><td>1</td><td>Mod wheel → vibrato</td><td>Mod wheel → vibrato</td></tr>
+    <tr><td>5</td><td>Glide time</td><td>Glide time</td></tr>
+    <tr><td>7</td><td>Volume</td><td>Volume</td></tr>
+    <tr><td>10</td><td>Pan</td><td>Pan</td></tr>
+    <tr><td>14</td><td>Range 16'/8'/4'/2'</td><td>Range 32'/16'/8'/4'</td></tr>
+    <tr><td>15</td><td>PWM source LFO/MAN/ENV</td><td>Wave TRI/SAW/PULSE/NOISE</td></tr>
+    <tr><td>16</td><td>Saw level</td><td>Noise WHITE/PINK</td></tr>
+    <tr><td>17</td><td>Pulse level</td><td>UNSTABLE (drift)</td></tr>
+    <tr><td>18</td><td>Sub level</td><td>—</td></tr>
+    <tr><td>19</td><td>Sub octave −1/−2/−2 PLS</td><td>—</td></tr>
+    <tr><td>20</td><td>Noise level</td><td>—</td></tr>
+    <tr><td>21</td><td>Pulse width / PWM depth</td><td>Pulse width</td></tr>
+    <tr><td>22</td><td>FILTER FM depth</td><td>MG → PW</td></tr>
+    <tr><td>23</td><td>FM SRC OSC/SUB</td><td>TEETH position PRE/POST</td></tr>
+    <tr><td>24</td><td>Env → VCF</td><td>Env → VCF</td></tr>
+    <tr><td>25</td><td>LFO → VCF</td><td>MG → VCF</td></tr>
+    <tr><td>26</td><td>Keyboard tracking</td><td>Keyboard tracking</td></tr>
+    <tr><td>27</td><td>WARMTH</td><td>GRIT</td></tr>
+    <tr><td>28</td><td>VCA ENV/GATE</td><td>TEETH amount</td></tr>
+    <tr><td>29</td><td>LFO wave TRI/SQR/S&amp;H/NOISE</td><td>MG shape</td></tr>
+    <tr><td>30</td><td>Glide OFF/ON/AUTO</td><td>Glide OFF/ON/AUTO</td></tr>
+    <tr><td>31</td><td>Env trigger G+T/GATE/LFO</td><td>Priority LOW/LAST</td></tr>
+    <tr><td>65</td><td>Portamento on/off</td><td>Portamento on/off</td></tr>
+    <tr><td>71</td><td>Resonance</td><td>SCREAM</td></tr>
+    <tr><td>72 / 73 / 75 / 79</td><td>Release / Attack / Decay / Sustain</td><td>Release / Attack / Decay / Sustain</td></tr>
+    <tr><td>74</td><td>Cutoff</td><td>Cutoff</td></tr>
+    <tr><td>76</td><td>LFO rate</td><td>MG rate</td></tr>
+    <tr><td>77</td><td>LFO → pitch</td><td>MG → pitch</td></tr>
+    <tr><td>78</td><td>—</td><td>EG → pitch (64 = off, ±24 st)</td></tr>
+    <tr><td>80</td><td>—</td><td>HOLD</td></tr>
+    <tr><td>81</td><td>—</td><td>FINE ±50 cents (64 = centre)</td></tr>
+    <tr><td>82</td><td>LFO SYNC FREE/TEMPO</td><td>—</td></tr>
+    <tr><td>85</td><td>Velocity sensitivity</td><td>Velocity sensitivity</td></tr>
+    <tr><td>86</td><td>Fine tune ±50 cents</td><td>PITCH ±13 semitones (64 = centre)</td></tr>
+    <tr><td>87</td><td>Bend range 0–12</td><td>Bend range 0–12</td></tr>
+    <tr><td>91</td><td>Spring send</td><td>Spring send</td></tr>
+    <tr><td>94</td><td>Echo send</td><td>Echo send</td></tr>
+  </table>
+  <table class="wide">
+    <tr><th>CC</th><th>Both engines / master</th></tr>
+    <tr><td>102</td><td>Mode JEKYLL/HYDE/SPLIT/LAYER</td></tr>
+    <tr><td>103</td><td>Split note</td></tr>
+    <tr><td>104</td><td>MORPH</td></tr>
+    <tr><td>105</td><td>TRANSFORM (≥ 64 triggers)</td></tr>
+    <tr><td>106</td><td>Echo heads 1 / 2 / 3 / 1+2 / 2+3 / 1+3 / 1+2+3</td></tr>
+    <tr><td>107</td><td>Echo rate (with SYNC: a note value 1/32 … 1/2T)</td></tr>
+    <tr><td>108</td><td>Echo intensity (runs away above ~85 %)</td></tr>
+    <tr><td>109</td><td>Echo volume</td></tr>
+    <tr><td>110</td><td>Echo tone</td></tr>
+    <tr><td>111</td><td>Tape wow and flutter</td></tr>
+    <tr><td>112</td><td>Spring decay 0.6 → 4.8 s</td></tr>
+    <tr><td>113</td><td>Spring tone</td></tr>
+    <tr><td>114</td><td>Spring volume</td></tr>
+    <tr><td>115</td><td>Spring drip</td></tr>
+    <tr><td>116</td><td>Echo SYNC off/on</td></tr>
+    <tr><td>117</td><td>Echo PING PONG off/on</td></tr>
+    <tr><td>120 / 123</td><td>All notes off</td></tr>
+  </table>
+  <p>Program Change 0–19 loads factory scenes 01–20.</p>
+  <p style="margin-top:8mm; color:var(--dim); font-size:8.5pt">JEKYLL/HYDE by Skylark Sound Design. Free software under the GPL; see the license files that come with the source. M-VAVE and FM-1 belong to their owner. Novation and Circuit Tracks belong to their owner. This firmware is not made or endorsed by either.</p>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,80 @@
+JEKYLL/HYDE 1.0
+Twin mono synths for the M-VAVE FM-1, by Skylark Sound Design
+=================================================================
+
+WHAT IS IN THIS PACKAGE
+
+  JEKYLL-HYDE-1.0-Updater.html   Installs Jekyll/Hyde on your FM-1
+  SHA256SUMS.txt                 Checksum of the updater
+  JEKYLL-HYDE-Manual.pdf         The user manual
+  scene-receiver.html            Back up your sounds to the computer
+  LICENSE.md, THIRD_PARTY.md     Licenses and notices (please keep them)
+  Source code                    A separate download on the same page:
+                                 jekyll-hyde-1.0-source.zip
+
+
+BEFORE YOU INSTALL
+
+  1. Back up your projects, voices and samples with M-VAVE's own tools.
+     Jekyll/Hyde replaces the FM-1's own screens; your saved sounds go
+     into DX7 voice banks 3 and 4.
+  2. Use Chrome or Edge on a computer, and a USB DATA cable (some cables
+     only charge). Connect the FM-1 directly, not through a hub.
+
+
+INSTALLING
+
+  1. Open JEKYLL-HYDE-1.0-Updater.html in Chrome or Edge.
+  2. Follow the page. Keep USB and power connected until it says it has
+     finished.
+  3. The FM-1 restarts with the JEKYLL/HYDE intro. See the manual's
+     Quick start.
+
+  The updater is M-VAVE's open-source FM1 workbench with Jekyll/Hyde
+  built in, so it shows M-VAVE's name and FM1 branding. It is their
+  tool; Jekyll/Hyde itself is not made or endorsed by M-VAVE.
+
+  NEVER use "Force flash". If the update will not install without
+  forcing, stop and go back to M-VAVE's official firmware first.
+
+  If an update is interrupted, open the same page again: the FM-1 stays
+  in update mode and the update can be resumed.
+
+
+SAFE MODE
+
+  Hold HOME while switching on. Jekyll/Hyde does not start, and the USB
+  update path keeps working, so you can always reinstall.
+
+
+GOING BACK TO THE STOCK FM-1
+
+  Install M-VAVE's official firmware with their FM1 workbench
+  (https://open.m-vave.com/fm1-workbench). Your Jekyll/Hyde sounds stay
+  in DX7 banks 3 and 4 as odd-sounding voices; send new DX7 banks there to
+  replace them.
+
+
+LICENSE AND WARRANTY
+
+  Jekyll/Hyde is free software under the GNU General Public License,
+  version 3, with the FM1 SDK linking exception (LICENSE.md). You may
+  copy, change and share it under those terms. The complete source code
+  of this version is the separate download jekyll-hyde-1.0-source.zip
+  on the same page, and its address is shown on the updater page.
+
+  The FM-1's engine and update resources are M-VAVE's, under the terms
+  in THIRD_PARTY.md.
+
+  Jekyll/Hyde comes WITHOUT ANY WARRANTY, to the extent permitted by
+  law. You install it at your own risk. Your statutory rights are not
+  affected.
+
+  M-VAVE and FM-1 belong to their owner. Novation and Circuit Tracks
+  belong to their owner. Jekyll/Hyde is not made or endorsed by either.
+
+
+SUPPORT
+
+  Skylark Sound Design
+  [contact address]

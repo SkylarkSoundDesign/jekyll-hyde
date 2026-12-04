@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JEKYLL/HYDE – Sound Receiver</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; --jek: #82d6ff; --hyd: #ff2c3a; --gold: #ffb628; --dim: #8a8a99; --line: #2c2c36; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b0f; color: #ecece4; font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .04em; }
+  h1 .j { color: var(--jek); } h1 .h { color: var(--hyd); }
+  p { color: var(--dim); margin: 6px 0 14px; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 16px 0; }
+  #status { color: var(--gold); }
+  ol { margin: 6px 0 0; padding-left: 20px; color: #ecece4; }
+  label { display: block; color: var(--dim); margin-bottom: 6px; }
+  input { width: 100%; background: #15151b; color: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; font: inherit; text-transform: uppercase; }
+  button { background: var(--gold); color: #000; border: 0; border-radius: 6px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  button.ghost { background: transparent; color: var(--dim); border: 1px solid var(--line); }
+  button:disabled { opacity: .4; cursor: default; }
+  textarea { width: 100%; height: 200px; background: #15151b; color: #cfe; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; resize: vertical; }
+  .last { color: #ecece4; }
+  .err { color: var(--hyd); }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="j">JEKYLL</span>/<span class="h">HYDE</span> – Sound Receiver</h1>
+  <p>Receives the sounds your FM-1 sends with SEND SCENE or SEND ALL and turns them into lines of text you can keep as a backup.</p>
+
+  <div class="box">
+    <div id="status">Connecting to MIDI…</div>
+    <div id="ports" class="last"></div>
+    <div id="seen" class="last">No MIDI received yet.</div>
+    <ol>
+      <li>Connect the FM-1 with a USB data cable. Open this page in Chrome or Edge and allow MIDI, including SysEx.</li>
+      <li>Type a name below (up to 17 characters: A–Z, 0–9, space, full stop, hyphen).</li>
+      <li>On the FM-1: press GLO for the GLOBAL page, then tap SAVE. The screen shows SCENE SENT.</li>
+      <li>Repeat for each sound. Then copy the lines or save them to a file.</li>
+      <li><b>All saved sounds at once:</b> on the GLOBAL page, hold SAVE for one second (SEND ALL). They are named USER 01, USER 02 … after their place.</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <label for="name">Name of the next sound</label>
+    <input id="name" maxlength="17" value="MY SCENE 1" autocomplete="off">
+    <div id="last" class="last"></div>
+  </div>
+
+  <div class="box">
+    <label for="out">Received sounds, one line per sound. You can edit the name before the | right here in the box.</label>
+    <textarea id="out" spellcheck="false"></textarea>
+    <button id="copy" disabled>Copy all</button>
+    <button id="save" disabled>Save to file</button>
+    <button id="clear" class="ghost">Clear</button>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const parts = [null, null, null, null];
+  let received = 0;
+  const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  const cleanName = s => s.toUpperCase().replace(/[^A-Z0-9 .\-]/g, '').trim().slice(0, 17) || 'MY SCENE';
+  const modes = ['JEKYLL', 'HYDE', 'SPLIT', 'LAYER'];
+
+  const two = n => String(n).padStart(2, '0');
+  const userParts = {};
+  function addLine(line) {
+    $('out').value += ($('out').value ? '\n' : '') + line;
+    $('copy').disabled = false; $('save').disabled = false;
+  }
+  // SEND ALL: F0 7D 4A 48 02 place half <64 bytes> F7, then F0 7D 4A 48 03 count F7
+  function onUser(d) {
+    if (d[4] === 0x03) {
+      $('status').textContent = 'SEND ALL done: ' + d[5] + ' sounds.'; $('status').className = '';
+      return;
+    }
+    const place = d[5], half = d[6], body = d.slice(7, d.length - 1);
+    if (place > 31 || half > 1 || body.length !== 64) return;
+    if (half === 0) { userParts[place] = body; return; }
+    if (!userParts[place]) return;
+    const rec = new Uint8Array(128);
+    rec.set(userParts[place], 0); rec.set(body, 64);
+    delete userParts[place];
+    let sum = 0; for (let i = 0; i < 127; i++) sum += rec[i];
+    if (rec[0] !== 0x4a || rec[126] !== 0x48 || (sum & 127) !== rec[127]) { $('status').textContent = 'Place ' + two(place + 1) + ' arrived damaged. Please send again.'; $('status').className = 'err'; return; }
+    addLine('USER ' + two(place + 1) + '|JHUSER1 ' + hex(rec));
+    $('last').textContent = 'Received: USER ' + two(place + 1) + ' (mode ' + modes[rec[2] & 3] + ')';
+  }
+
+  let seenCount = 0;
+  function onMessage(e) {
+    const d = e.data;
+    if (d[0] !== 0xf8 && d[0] !== 0xfe) {          /* clock and active sensing are not shown */
+      seenCount++;
+      $('seen').textContent = 'Received: ' + seenCount + ' messages from ' + (e.target && e.target.name || '?') +
+        '. Last: ' + hex(d.slice(0, 12)) + (d.length > 12 ? '… (' + d.length + ' bytes)' : '');
+    }
+    if (d.length >= 7 && d[0] === 0xf0 && d[1] === 0x7d && d[2] === 0x4a && d[3] === 0x48 && (d[4] === 0x02 || d[4] === 0x03) && d[d.length - 1] === 0xf7) { onUser(d); return; }
+    // F0 7D 4A 48 01 part ... F7
+    if (d.length < 8 || d[0] !== 0xf0 || d[1] !== 0x7d || d[2] !== 0x4a || d[3] !== 0x48 || d[4] !== 0x01 || d[d.length - 1] !== 0xf7) return;
+    const part = d[5];
+    const body = d.slice(6, d.length - 1);
+    if (part > 3 || body.length !== (part === 0 ? 67 : 64)) { $('status').textContent = 'Invalid message. Please send again.'; $('status').className = 'err'; return; }
+    if (part === 0) { parts.fill(null); received = 0; }
+    if (!parts[part]) received++;
+    parts[part] = body;
+    if (received === 4 && parts.every(Boolean)) {
+      const all = new Uint8Array(259);
+      all.set(parts[0], 0); all.set(parts[1], 67); all.set(parts[2], 131); all.set(parts[3], 195);
+      const name = cleanName($('name').value);
+      addLine(name + '|JHSCENE1 ' + hex(all));
+      $('last').textContent = 'Received: ' + name + ' (mode ' + (modes[all[0] & 3]) + ')';
+      parts.fill(null); received = 0;
+      const m = name.match(/^(.*?)(\d+)$/);         // next name: bump a trailing number
+      $('name').value = m ? m[1] + (parseInt(m[2], 10) + 1) : name + ' 2';
+      $('status').textContent = 'Ready for the next sound.'; $('status').className = '';
+    }
+  }
+
+  function bind(access) {
+    let n = 0;
+    const names = [];
+    for (const input of access.inputs.values()) { input.onmidimessage = onMessage; n++; names.push(input.name); }
+    $('ports').textContent = n ? 'Inputs: ' + names.join(', ') : '';
+    $('status').textContent = n ? 'Listening on ' + n + ' MIDI input(s). Press GLO, then SAVE on the FM-1.' : 'No MIDI input found. Connect the FM-1 with USB.';
+    $('status').className = n ? '' : 'err';
+  }
+
+  if (!navigator.requestMIDIAccess) {
+    $('status').textContent = 'This browser has no Web MIDI. Please use Chrome or Edge.';
+    $('status').className = 'err';
+  } else {
+    navigator.requestMIDIAccess({ sysex: true }).then(access => {
+      bind(access);
+      access.onstatechange = () => bind(access);
+    }, () => {
+      $('status').textContent = 'MIDI was blocked. Allow MIDI with SysEx for this page and reload.';
+      $('status').className = 'err';
+    });
+  }
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('out').value); $('copy').textContent = 'Copied'; }
+    catch { $('out').select(); document.execCommand('copy'); $('copy').textContent = 'Copied'; }
+    setTimeout(() => $('copy').textContent = 'Copy all', 1500);
+  };
+  $('save').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([$('out').value + '\n'], { type: 'text/plain' }));
+    a.download = 'jekyll-hyde-sounds-' + new Date().toISOString().slice(0, 10) + '.txt';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('clear').onclick = () => { $('out').value = ''; $('copy').disabled = true; $('save').disabled = true; $('last').textContent = ''; };
+})();
+</script>
+</body>
+</html>
