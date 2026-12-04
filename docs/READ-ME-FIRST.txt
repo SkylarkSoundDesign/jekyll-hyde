@@ -1,16 +1,16 @@
-JEKYLL/HYDE 1.0
+JEKYLL/HYDE 1.0.1
 Twin mono synths for the M-VAVE FM-1, by Skylark Sound Design
 =================================================================
 
 WHAT IS IN THIS PACKAGE
 
-  JEKYLL-HYDE-1.0-Updater.html   Installs Jekyll/Hyde on your FM-1
-  SHA256SUMS.txt                 Checksum of the updater
-  JEKYLL-HYDE-Manual.pdf         The user manual
-  scene-receiver.html            Back up your sounds to the computer
-  LICENSE.md, THIRD_PARTY.md     Licenses and notices (please keep them)
-  Source code                    A separate download on the same page:
-                                 jekyll-hyde-1.0-source.zip
+  JEKYLL-HYDE-1.0.1-Updater.html   Installs Jekyll/Hyde on your FM-1
+  SHA256SUMS.txt                   Checksum of the updater
+  JEKYLL-HYDE-Manual.pdf           The user manual
+  scene-receiver.html              Back up your sounds to the computer
+  LICENSE.md, THIRD_PARTY.md       Licenses and notices (please keep them)
+  Source code                      A separate download on the same page:
+                                   jekyll-hyde-1.0.1-source.zip
 
 
 BEFORE YOU INSTALL
@@ -24,7 +24,7 @@ BEFORE YOU INSTALL
 
 INSTALLING
 
-  1. Open JEKYLL-HYDE-1.0-Updater.html in Chrome or Edge and connect
+  1. Open JEKYLL-HYDE-1.0.1-Updater.html in Chrome or Edge and connect
      the FM-1.
   2. Coming from M-VAVE's original V15 (or from another firmware)?
      The page says it found a different firmware. This one time:
@@ -68,7 +68,7 @@ LICENSE AND WARRANTY
   Jekyll/Hyde is free software under the GNU General Public License,
   version 3, with the FM1 SDK linking exception (LICENSE.md). You may
   copy, change and share it under those terms. The complete source code
-  of this version is the separate download jekyll-hyde-1.0-source.zip
+  of this version is the separate download jekyll-hyde-1.0.1-source.zip
   on the same page, and its address is shown on the updater page.
 
   The FM-1's engine and update resources are M-VAVE's, under the terms

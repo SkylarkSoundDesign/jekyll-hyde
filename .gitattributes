@@ -14,3 +14,6 @@ sdk/** -text
 # Keep reviewed vendor/header bytes, including their original whitespace.
 sdk/include/libc/** whitespace=-blank-at-eof
 sdk/synth.json whitespace=cr-at-eol
+# Hub card files: in the repository, not in the source download.
+fmhub.json export-ignore
+docs/card.jpg export-ignore
