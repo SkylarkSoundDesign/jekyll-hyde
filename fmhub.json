@@ -4,6 +4,7 @@
   "kinds": [
     "synth"
   ],
+  "play": "https://skylarksounddesign.github.io/jekyll-hyde/play/",
   "image": "docs/card.jpg",
   "color": "#FF2C3A",
   "sounds": "licensed: M-VAVE FM-1 V15 recovery image and factory DX7 bank, Apache-2.0 - Jekyll/Hyde's own sounds are all synthesised",
