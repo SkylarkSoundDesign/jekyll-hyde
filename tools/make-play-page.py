@@ -38,6 +38,7 @@ SCRIPT = """<script id="jh-play-setup">
     '<p>Click the keys and buttons, drag or scroll the knobs, or play your computer keyboard ' +
     '(Z S X D C \\u2026 and Q 2 W 3 E \\u2026). Esc stops all sound. Chrome or Edge recommended.</p>' +
     '<p><a href="https://skylarkmusic.net/produkt/jekyll-hyde-free-twin-mono-synth-firmware-for-m-vave-fm-1/">Get Jekyll/Hyde</a>' +
+    ' \\u00b7 <a href="https://skylarksounddesign.github.io/jekyll-hyde/manual/JEKYLL-HYDE-Manual.pdf">Manual (PDF)</a>' +
     ' \\u00b7 <a href="https://github.com/SkylarkSoundDesign/jekyll-hyde">Source code</a></p>';
   const midi = document.getElementById('sim-midi');
   if (midi) intro.appendChild(midi);
