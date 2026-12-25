@@ -548,13 +548,19 @@ static void screens(const char *dir)
     cc(B, 86, 96); cc(B, 81, 51); render(NULL, BLOCK);                 /* PITCH +2.5 (6.6 st), FINE -10 ct */
     jh_ui_host_view(JH_VIEW_EDIT, 1, 0); shot(dir, "screen_9b_edit_hyde_vco");
     cc(B, 86, 64); cc(B, 81, 64); render(NULL, BLOCK);
+    cc(A, 118, 48); cc(A, 102, 112); render(NULL, BLOCK);              /* VOICES 1:3, LAYER */
+    midi(0x90 | A, 48, 100); midi(0x90 | A, 60, 100); midi(0x90 | A, 63, 100); midi(0x90 | A, 67, 100); render(NULL, BLOCK * 30);
+    jh_ui_host_view(JH_VIEW_PLAY, 0, 0); shot(dir, "screen_3b_play_voices");
+    midi(0xb0 | A, 123, 0); cc(A, 102, 48); render(NULL, BLOCK * 400);
+    jh_ui_host_view(JH_VIEW_EDIT, 9, 0); shot(dir, "screen_9h_edit_voices");
+    cc(A, 118, 0); render(NULL, BLOCK);
     cc(B, 94, 90); cc(B, 91, 40); render(NULL, BLOCK);
-    jh_ui_host_view(JH_VIEW_EDIT, 9, 0); shot(dir, "screen_9c_edit_hyde_fx");
-    jh_ui_host_view(JH_VIEW_EDIT, 10, 0); shot(dir, "screen_9d_edit_hyde_echo");
-    jh_ui_host_view(JH_VIEW_EDIT, 11, 0); shot(dir, "screen_9e_edit_hyde_tape");
-    jh_ui_host_view(JH_VIEW_EDIT, 12, 0); shot(dir, "screen_9f_edit_hyde_spring");
+    jh_ui_host_view(JH_VIEW_EDIT, 10, 0); shot(dir, "screen_9c_edit_hyde_fx");
+    jh_ui_host_view(JH_VIEW_EDIT, 11, 0); shot(dir, "screen_9d_edit_hyde_echo");
+    jh_ui_host_view(JH_VIEW_EDIT, 12, 0); shot(dir, "screen_9e_edit_hyde_tape");
+    jh_ui_host_view(JH_VIEW_EDIT, 13, 0); shot(dir, "screen_9f_edit_hyde_spring");
     cc(B, 116, 127); cc(B, 107, 70); render(NULL, BLOCK);
-    jh_ui_host_view(JH_VIEW_EDIT, 10, 0); shot(dir, "screen_9g_edit_hyde_echo_sync");
+    jh_ui_host_view(JH_VIEW_EDIT, 11, 0); shot(dir, "screen_9g_edit_hyde_echo_sync");
     cc(B, 116, 0); cc(B, 107, 19); render(NULL, BLOCK);
     cc(B, 94, 0); cc(B, 91, 0); render(NULL, BLOCK);
 }
@@ -685,6 +691,19 @@ static void panel_flow(void)
         printf("panel E7 to place %02u (%s): arp J %u H %u (want 1 1)\n", s0.scene + 1U, jh_scene_name(s0.scene), groove_arp_enabled(JH_TRACK_PERFORM), groove_arp_enabled(JH_TRACK_HYDE));
         midi(0xc0 | A, 0, 0); poll(3);
         printf("panel place 01 after it: arp J %u H %u (want 0 0)\n", groove_arp_enabled(JH_TRACK_PERFORM), groove_arp_enabled(JH_TRACK_HYDE));
+    }
+    {   /* VOICES: page 9, E3; stored with the sound */
+        struct jh_status s0;
+        midi(0xc0 | A, 0, 0); poll(3); tap(8); turn(0, 9); turn(2, 1); turn(2, 1); poll(30);
+        unsigned set = jh_cc_value(0, 118) >> 5;
+        tap(8); tap(B_SAVE);
+        turn(6, 1); turn(6, 1); turn(6, 1); turn(6, 1); tap(B_SAVE); poll(5); jh_status_read(&s0);
+        unsigned place = s0.scene; turn(6, 1); poll(5); unsigned other = jh_cc_value(0, 118) >> 5;
+        turn(6, -1); poll(5);
+        printf("panel VOICES: set %u, saved in place %u, next place %u, back %u (want 2 5 0 2)\n", set, place + 1U, other, jh_cc_value(0, 118) >> 5);
+        tap(7); ctl.keys = 1U << 7; poll(60); ctl.keys = 0;
+        for (unsigned y = 0; y < 240; y += 8) { static uint16_t px[240 * 8]; jh_ui_draw_band(px, y, 8); }
+        turn(1, -1); printf("panel GLOBAL E2: click %u (want 0)\n", jh_click); turn(1, 1); tap(7);
     }
 }
 

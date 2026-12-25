@@ -53,3 +53,10 @@ fx_cal: fx_cal.c $(JH)/jh_fx.c $(JH)/*.h
 
 scene_import: scene_import.c $(JH)/jh_presets.c $(JH)/jh_fx.c $(JH)/*.h
 	$(CC) $(CFLAGS) -DJH_NO_SCENES -o $@ scene_import.c $(JH)/jh_presets.c $(JH)/jh_fx.c -lm
+
+voices_test: voices_test.c $(JH)/*.c $(JH)/*.h
+	$(CC) $(CFLAGS) -o $@ voices_test.c $(JH)/mono101.c $(JH)/mono10.c $(JH)/jh_fx.c $(JH)/jh_presets.c -lm
+
+voices: voices_test
+	mkdir -p $(OUT)
+	./voices_test $(OUT)

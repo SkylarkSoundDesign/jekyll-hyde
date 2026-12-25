@@ -51,6 +51,8 @@ void fm1_audio_stats_read(struct fm1_audio_stats *stats)
     memset(stats, 0, sizeof *stats);
     stats->blocks = (uint32_t)(frames / FM1_BLOCK_FRAMES);
 }
+volatile uint8_t fm1_audio_hot;
+unsigned fm1_audio_load_read(void) { return 0; }
 uint32_t fm1_millis(void) { return now_ms; }
 void fm1_controls_init(void) {}
 void fm1_controls_read(struct fm1_controls *value)

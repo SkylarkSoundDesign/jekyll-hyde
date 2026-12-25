@@ -69,6 +69,7 @@ To distribute builds, follow the GPL notes in `README.md`: `FM1_SOURCE_URL` and 
 
 ```bash
 make -C host run     # demos, fuzz, timing, screens
+make -C host voices  # voice allocation and metronome checks, chord WAVs in out/
 make -C host probe   # envelope/VCA punch measurements
 make -C host levels  # per-engine loudness and low-end share for held notes
 make -C host fx      # tape echo and spring WAVs in out/fx, FX memory and CPU share
@@ -104,6 +105,19 @@ In **JEKYLL** and **HYDE** mode this gives a clean two-track setup: Jekyll on MI
 - **Split point**: hold GLO and press a key, or send CC103 = note number.
 - Notes remember where they were routed. Changing mode or split while holding notes never leaves a hanging note.
 
+## Voices
+
+The VOICES page (page 9 of both engines, or FX and then one click back on E1; also CC 118) shares up to four voices between Jekyll and Hyde:
+
+| VOICES | JEKYLL | HYDE |
+|---|---|---|
+| 1:1 | mono | mono (the original twin mono synths, bit for bit) |
+| 1:3 | mono | 3 voices |
+| 2:2 | 2 voices | 2 voices |
+| 3:1 | 3 voices | mono |
+
+The setting is stored with the sound. Factory scenes and sounds saved before this version are 1:1. The play page shows it next to the mode when it is not 1:1. With more than one voice each key gets its own envelope and filter, the voices of an engine share one LFO, and a new key takes an idle voice, then the one released longest ago, then the oldest key. Each sequence still holds one note per step; ties slide on one voice. If the processor comes close to its limit the firmware fades out a voice, never below two.
+
 ## Sequencer, arpeggiator and MIDI channels
 
 Jekyll and Hyde each have their own **step sequencer** (classic mono-synth style) and **arpeggiator**. Both belong to the sound: SAVE stores them with it, and picking a place brings them back. Factory scenes start with empty sequences and bring their own arpeggiator settings (on or off, as they were saved); INIT starts with empty sequences and both arpeggios off. The FM-1's own step sequencer is not used: its sequences on tracks 3 and 4 are emptied at power-on.
@@ -112,10 +126,10 @@ Jekyll and Hyde each have their own **step sequencer** (classic mono-synth style
 |---|---|
 | SEQ | The sequencer of the engine in focus (JEKYLL mode: Jekyll, HYDE mode: Hyde, SPLIT/LAYER: the one EDIT has in focus), ready for step entry. SEQ again: back |
 | PLAY | Start both sequences together from step 1 / stop. MIDI Start (e.g. from the Circuit Tracks) restarts running sequences on beat 1 |
-| REC | Live recording on/off. While the sequences run, every key that reaches an engine goes into the nearest step of its sequence and plays at once (in SPLIT each half records into its own engine). Pressed while stopped it is armed and records once PLAY starts. Stopping ends it |
+| REC | Live recording on/off. While the sequences run, every key that reaches an engine goes into the nearest step of its sequence and plays at once (in SPLIT each half records into its own engine). Pressed while stopped it is armed and records once PLAY starts. Stopping ends it. A metronome clicks on every beat while recording runs, with an accent on beat one of 4/4 counted from the start (GLOBAL, E2 turns it off until the next power-on). The click also goes to the USB audio output |
 | ARP | Tap: the arpeggiator of the engine in focus on/off. Hold: its page (E1 switches engine). E3 rate, E4 direction, E5 range, E6 gate, E2 swing, E7 hold. The keys reach an engine through its arpeggiator when that is on, so one engine can arpeggiate while the other plays normally (SPLIT, LAYER) |
 | SAVE | SAVE, pick a place 01–32 with E7, SAVE again: stores the sound, both sequences and both arpeggiators there (from any page but GLOBAL). Any other button or a key cancels |
-| GLO | Tap: GLOBAL page. E3 perform channel, E4 Hyde channel, E5 clock INT/MIDI, E6 tempo. GLO + key still sets the split |
+| GLO | Tap: GLOBAL page. E3 perform channel, E4 Hyde channel, E5 clock INT/MIDI, E6 tempo, E7 CC map, E2 metronome click. The top line shows the processor load: the last half second, and the highest since the page was opened; at 100 % a block of audio is dropped. GLO + key still sets the split |
 
 ### SEQ page
 
@@ -234,7 +248,7 @@ PLAY                                       EDIT
 | LFO | SYNC · RATE · WAVE · VIBRATO | MG | RATE · SHAPE · MG>PITCH · PRIORITY |
 | PLAY | GLIDE · GLIDE MODE · BEND · VCA | PLAY | GLIDE · GLIDE MODE · BEND · VOLUME |
 | OUT | VOLUME · PAN · LFO>VCF · VELOCITY | TEETH | TEETH · POSITION · PAN · NOISE |
-| GATE | TRIGGER (G+T / GATE / LFO) | | |
+| VOICES | VOICES · TRIGGER (G+T / GATE / LFO) | VOICES | VOICES |
 | FX | ECHO SEND · SPRNG SEND · ECHO VOL · SPRNG VOL | FX | ECHO SEND · SPRNG SEND · ECHO VOL · SPRNG VOL |
 | ECHO | HEADS · RATE · INTENSITY · TONE | ECHO | HEADS · RATE · INTENSITY · TONE |
 | TAPE | SYNC · PING PONG · WOW | TAPE | SYNC · PING PONG · WOW |
@@ -301,6 +315,7 @@ Channel 3 CCs go to the engine in focus; channel 4 CCs always go to HYDE. Steppe
 | 115 | Spring drip, how much the springs chirp (master) | |
 | 116 | Echo SYNC OFF/ON, ON at power-on and in every scene (RATE starts at 1/4, HEADS 3) (master) | |
 | 117 | Echo PING PONG OFF/ON, ON at power-on and in every scene (master). Each repeat plays on one side 4.5 dB hotter so it sounds as loud as a mono repeat; heads 2/3 without head 1 play at head-1 level | |
+| 118 | VOICES 1:1 / 1:3 / 2:2 / 3:1 (both) | |
 | PC 0–19 | Load factory scene | Load factory scene |
 | 120/123 | All notes off | All notes off |
 

@@ -3,6 +3,9 @@
 #include "instrument.h"
 #include "fm1_engine_control.h"
 #include <string.h>
+#include "audio_output.h"
+volatile uint8_t fm1_audio_hot;
+unsigned fm1_audio_load_read(void) { return 43; }
 
 static struct groove_step seq[8][64];
 static unsigned len[8] = {16, 16, 32, 16, 16, 16, 16, 16}, arp_on[8], arp[8][6] = {{0}};

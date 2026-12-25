@@ -13,6 +13,8 @@ static struct fm1_audio_stats statistics;
 static uint32_t block_ticks, previous_tick;
 static uint8_t initialized, previous_valid;
 static volatile unsigned mute_depth;
+static volatile uint32_t window_peak;      /* longest block since fm1_audio_load_read */
+volatile uint8_t fm1_audio_hot;            /* the last block used over 15/16 of its time */
 
 static inline __attribute__((always_inline)) uint32_t elapsed(uint32_t start, uint32_t end)
 {
@@ -60,6 +62,9 @@ FM1_AUDIO_CODE __attribute__((interrupt(""))) void fm1_audio_irq(void)
     }
     used = elapsed(start, FM1_AUDIO_TIMER_COUNT);
     if (used > statistics.peak_ticks) statistics.peak_ticks = used;
+    if (used > window_peak) window_peak = used;
+    uint32_t limit = block_ticks - (block_ticks >> 3);         /* later than this, the block is dropped */
+    fm1_audio_hot = used > limit - (limit >> 4);
     ++statistics.blocks;
 }
 void fm1_audio_suspend(void)
@@ -109,6 +114,13 @@ int fm1_audio_start(void)
     FM1_ALNK_CON0 |= 1U << 11;
     initialized = 1;
     return 0;
+}
+unsigned fm1_audio_load_read(void)
+{
+    uint32_t flags = fm1_device_irq_save(), peak = window_peak, limit = block_ticks - (block_ticks >> 3);
+    window_peak = 0;
+    fm1_device_irq_restore(flags);
+    return limit ? (unsigned)(peak * 100U / limit) : 0U;
 }
 void fm1_audio_stats_read(struct fm1_audio_stats *out)
 {

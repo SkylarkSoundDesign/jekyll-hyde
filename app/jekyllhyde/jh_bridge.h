@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only WITH GPL-3.0-linking-exception */
-/* JEKYLL/HYDE: two monophonic personalities layered on the stock FM1.
+/* JEKYLL/HYDE: two monophonic personalities layered on the stock FM1 (or up
+ * to four voices between them, see VOICES in jh_bridge.c).
  *
  *   JEKYLL (mono101.c) - smooth, liquid, solid low end.  Direct: MIDI ch 3.
  *   HYDE   (mono10.c)  - gritty, unstable, screaming.    Direct: MIDI ch 4.
@@ -34,7 +35,11 @@ enum jh_engine { JH_JEKYLL, JH_HYDE };
 enum jh_mode { JH_MODE_JEKYLL, JH_MODE_HYDE, JH_MODE_SPLIT, JH_MODE_LAYER, JH_MODES };
 
 /* Global CCs, accepted on channel 3 or 4 */
-enum { JH_CC_MODE = 102, JH_CC_SPLIT = 103, JH_CC_MORPH = 104, JH_CC_TRANSFORM = 105 };
+enum { JH_CC_MODE = 102, JH_CC_SPLIT = 103, JH_CC_MORPH = 104, JH_CC_TRANSFORM = 105, JH_CC_VOICES = 118 };
+/* VOICES, Jekyll:Hyde (CC 118 in four steps, stored with the sound). */
+enum { JH_ALLOC_1_1, JH_ALLOC_1_3, JH_ALLOC_2_2, JH_ALLOC_3_1, JH_ALLOCS };
+/* The metronome click during live recording (GLOBAL page), 1 = on. */
+extern volatile uint8_t jh_click;
 
 /* MIDI routing task: returns 1 when the message belongs to Jekyll/Hyde (do
  * not forward it to the stock instrument), 0 otherwise. Never blocks. */
@@ -63,7 +68,8 @@ void jh_render_add(int32_t *output, unsigned frames);
  * slightly stale value is harmless. */
 struct jh_status {
     uint8_t mode, focus, split, morph, scene, ready, midi_pc;   /* midi_pc: counts scenes picked over MIDI */
-    int8_t note[2];             /* sounding note per engine, -1 = none */
+    int8_t note[2];             /* newest sounding note per engine, -1 = none */
+    int8_t chord[2][3];         /* every sounding key, -1 = none */
     uint8_t gate[2];
     float level[2];             /* peak meter, 0..~1 */
     uint32_t dropped;
@@ -118,7 +124,8 @@ unsigned jh_cc_value(unsigned engine, unsigned cc);
 /* User sound record (128 7-bit bytes): [0] 0x4A, [1] bit 0 = last saved,
  * [2] mode, [3] split, [4] morph, [5..16] CC 106..117, then the value of
  * every CC in jh_defaults order, Jekyll then Hyde (up to [109]); [110..123]
- * the arpeggiators (jh_ui.c), [124] 1 when they are there; [126] 0x48, [127] sum of
+ * the arpeggiators (jh_ui.c), [124] 1 when they are there; [125] VOICES
+ * (enum JH_ALLOC_*, 0 = 1:1 in older sounds); [126] 0x48, [127] sum of
  * [0..126] & 127. Control task: load returns -1 while one is still pending. */
 #define JH_SOUND_FIRST 17U
 int jh_sound_load(const uint8_t rec[128], const uint8_t *seq, unsigned slot);   /* seq: a sequence record or NULL (empty) */

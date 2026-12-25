@@ -7,6 +7,7 @@
 #include "jh_fx.h"
 #include "instrument.h"
 #include "fm1_engine_control.h"
+#include "audio_output.h"
 #include "fm_patch.h"
 #include "jh_presets.h"
 #include <stdlib.h>
@@ -149,13 +150,14 @@ static const char *const o_prio[] = {"LOW", "LAST"};
 static const char *const o_fmsrc[] = {"OSC", "SUB"};
 static const char *const o_prepost[] = {"PRE", "POST"};
 static const char *const o_heads[] = {"1", "2", "3", "1+2", "2+3", "1+3", "1+2+3"};
+static const char *const o_voices[] = {"1:1", "1:3", "2:2", "3:1"};       /* Jekyll:Hyde */
 static const char *const o_onoff[] = {"OFF", "ON"};
 #define OPT(l, cc, o) {l, cc, K_OPT, sizeof o / sizeof o[0], o}
 #define PCT(l, cc) {l, cc, K_PCT, 0, 0}
 #define NONE {0, 0, 0, 0, 0}
 
-enum { PAGES = 13 };                               /* the most any engine has */
-static unsigned page_count(unsigned e) { return e == JH_HYDE ? 12U : 13U; }
+enum { PAGES = 13, PAGE_VOICES = 9 };                               /* the most any engine has */
+static unsigned page_count(unsigned e) { (void)e; return 13U; }
 /* the four master-effect pages close each list; FX jumps to the first */
 static unsigned page_fx(unsigned e) { return page_count(e) - 3U; }
 static const page_t pages[2][PAGES] = {
@@ -168,7 +170,7 @@ static const page_t pages[2][PAGES] = {
         {"LFO",    {OPT("SYNC", 82, o_sync), {"RATE", 76, K_RATE, 0, 0}, OPT("WAVE", 29, o_lfo_j), PCT("VIBRATO", 77)}},
         {"PLAY",   {PCT("GLIDE", 5), OPT("GLIDE", 30, o_glide), {"BEND", 87, K_BEND, 0, 0}, OPT("VCA", 28, o_vca)}},
         {"OUT",    {PCT("VOLUME", 7), {"PAN", 10, K_TUNE, 0, 0}, PCT("LFO>VCF", 25), PCT("VELOCITY", 85)}},
-        {"GATE",   {OPT("TRIGGER", 31, o_trig), NONE, NONE, NONE}},
+        {"VOICES", {OPT("VOICES", JH_CC_VOICES, o_voices), OPT("TRIGGER", 31, o_trig), NONE, NONE}},
         {"FX",     {PCT("ECHO SEND", 94), PCT("SPRNG SEND", 91), PCT("ECHO VOL", 109), PCT("SPRNG VOL", 114)}},
         {"ECHO",   {OPT("HEADS", 106, o_heads), {"RATE", 107, K_ERATE, 0, 0}, PCT("INTENSITY", 108), PCT("TONE", 110)}},
         {"TAPE",   {OPT("SYNC", 116, o_onoff), OPT("PING PONG", 117, o_onoff), PCT("WOW", 111), NONE}},
@@ -182,11 +184,11 @@ static const page_t pages[2][PAGES] = {
         {"MG",     {PCT("RATE", 76), PCT("SHAPE", 29), PCT("MG>PITCH", 77), OPT("PRIORITY", 31, o_prio)}},
         {"PLAY",   {PCT("GLIDE", 5), OPT("GLIDE", 30, o_glide), {"BEND", 87, K_BEND, 0, 0}, PCT("VOLUME", 7)}},
         {"TEETH",  {PCT("TEETH", 28), OPT("POSITION", 23, o_prepost), {"PAN", 10, K_TUNE, 0, 0}, OPT("NOISE", 16, o_noise)}},
+        {"VOICES", {OPT("VOICES", JH_CC_VOICES, o_voices), NONE, NONE, NONE}},
         {"FX",     {PCT("ECHO SEND", 94), PCT("SPRNG SEND", 91), PCT("ECHO VOL", 109), PCT("SPRNG VOL", 114)}},
         {"ECHO",   {OPT("HEADS", 106, o_heads), {"RATE", 107, K_ERATE, 0, 0}, PCT("INTENSITY", 108), PCT("TONE", 110)}},
         {"TAPE",   {OPT("SYNC", 116, o_onoff), OPT("PING PONG", 117, o_onoff), PCT("WOW", 111), NONE}},
-        {"SPRING", {PCT("DECAY", 112), PCT("TONE", 113), PCT("DRIP", 115), NONE}},
-        {0,        {NONE, NONE, NONE, NONE}}}};   /* Hyde has 12 pages */
+        {"SPRING", {PCT("DECAY", 112), PCT("TONE", 113), PCT("DRIP", 115), NONE}}}};
 /* PLAY-page macros on E3..E6 */
 static const ctl_t macros[2][4] = {
     [JH_JEKYLL] = {PCT("CUTOFF", 74), PCT("RESO", 71), PCT("ENV", 24), PCT("WARMTH", 27)},
@@ -253,7 +255,8 @@ enum { OV_NONE, OV_SEQ, OV_ARP, OV_GLOBAL };
 #define INTRO_STEP_MS 40U
 typedef struct {
     uint8_t view, page, mode, focus, split, morph, scene, user, boot_step, intro_step;
-    int8_t note[2], octave;
+    int8_t note[2], chord[2][3], octave;
+    uint8_t voices, load, load_max, click;
     uint8_t level[2];
     uint8_t value[4];               /* the four controls on screen */
     uint8_t envelope[5];            /* A H D S R for the envelope sketch */
@@ -284,6 +287,7 @@ static struct {
     uint8_t save_pick, save_slot;      /* SAVE pressed once: choosing the place */
     /* trk: engine of the SEQ / ARP page; entry_e: engine in step entry (0xff none) */
     uint8_t overlay, trk, entry_e, glo_down, glo_used, arp_down, arp_long, save_ov, midi_pc, step_keys, last_focus;
+    uint8_t load, load_max;            /* processor load: last half second, highest since GLOBAL was opened */
     uint32_t arp_ms, health_at, health_under, health_over;
     uint8_t dump_part;                 /* SEND SCENE: next part to send, 0 = idle */
     uint8_t gsave_down, send_all, sent; /* GLOBAL SAVE held: SEND ALL user sounds */
@@ -495,7 +499,7 @@ static int sound_save(unsigned slot)
         v[ARP_AT + 7U * e] = groove_arp_enabled(t) != 0U;
         for (unsigned i = 0; i < 6; ++i) v[ARP_AT + 1U + 7U * e + i] = (uint8_t)(groove_arp_setting(t, i) & 127U);
     }
-    v[124] = 1; v[126] = 0x48; v[127] = (uint8_t)sound_sum(v);
+    v[124] = 1; v[125] = (uint8_t)(jh_cc_value(0, JH_CC_VOICES) >> 5); v[126] = 0x48; v[127] = (uint8_t)sound_sum(v);
     jh_seq_pack(q); q[127] = (uint8_t)sound_sum(q);
     int r = bank_put(SOUND_BANK, slot, v);
     if (!r) r = bank_put(SEQ_BANK, slot, q);
@@ -588,7 +592,10 @@ static void build_view(uint32_t now)
     }
     view.page = ui.page; view.mode = st.mode; view.focus = st.focus;
     view.split = st.split; view.morph = st.morph; view.scene = st.scene; view.user = (uint8_t)((ui.user_mask >> st.scene) & 1U);
-    view.note[0] = st.note[0]; view.note[1] = st.note[1]; view.octave = ui.octave;
+    view.note[0] = st.note[0]; view.note[1] = st.note[1]; memcpy(view.chord, st.chord, sizeof view.chord);
+    view.voices = (uint8_t)(jh_cc_value(0, JH_CC_VOICES) >> 5);
+    if (ui.overlay == OV_GLOBAL) { view.load = ui.load; view.load_max = ui.load_max; view.click = jh_click; }
+    view.octave = ui.octave;
     for (unsigned e = 0; e < 2; ++e) {
         float l = st.level[e] > 1.0f ? 1.0f : st.level[e];
         view.level[e] = (uint8_t)(l * 10.0f + 0.5f);
@@ -743,6 +750,7 @@ static void draw_mode_chip(const view_t *v)
     char s[16];
     strcpy(s, mode_names[v->mode]);
     if (v->mode == JH_MODE_SPLIT) { char n[6]; note_name(v->split, n); strcat(s, " "); strcat(s, n); }
+    if (v->voices) { strcat(s, " "); strcat(s, o_voices[v->voices & 3U]); }
     int w = text_w(s, 1) + 10;
     fill(W - 4 - w, 5, w, 15, mode_color(v->mode));
     text(W - 4 - w + 5, 9, s, 1, C_BG);
@@ -804,6 +812,12 @@ static unsigned zone(const view_t *v, int note)
     default:             return 3;
     }
 }
+static unsigned key_lit(const view_t *v, int note)      /* bit 0 Jekyll plays it, bit 1 Hyde */
+{
+    unsigned lit = 0;
+    for (unsigned i = 0; i < 6; ++i) if (v->chord[i / 3U][i % 3U] == note) lit |= 1U << (i / 3U);
+    return lit;
+}
 static void draw_keyboard(const view_t *v)
 {
     static const int8_t white[7] = {0, 2, 4, 5, 7, 9, 11};
@@ -812,7 +826,8 @@ static void draw_keyboard(const view_t *v)
         int note = base + (i / 7) * 12 + white[i % 7];
         unsigned z = zone(v, note);
         uint16_t c = z == 1 ? C_JEK_DK : z == 2 ? C_HYD_DK : C_PANEL;
-        if (note == v->note[0] || note == v->note[1]) c = note == v->note[1] && z != 1 ? C_HYD : C_JEK;
+        unsigned lit = key_lit(v, note);
+        if (lit) c = (lit & 2U) && z != 1 ? C_HYD : C_JEK;
         fill(8 + i * 8, 176, 7, 16, c);
         if (z == 3) fill(8 + i * 8, 176, 7, 2, C_GOLD);
     }
@@ -821,7 +836,7 @@ static void draw_keyboard(const view_t *v)
         if (k == 2 || k == 6) continue;
         int note = base + (i / 7) * 12 + white[k] + 1;
         unsigned z = zone(v, note);
-        uint16_t c = (note == v->note[0] || note == v->note[1]) ? C_TEXT : z == 2 ? RGB(40, 4, 8) : RGB(8, 24, 34);
+        uint16_t c = key_lit(v, note) ? C_TEXT : z == 2 ? RGB(40, 4, 8) : RGB(8, 24, 34);
         fill(8 + i * 8 + 5, 176, 5, 9, c);
     }
     if (v->mode == JH_MODE_SPLIT && v->split > base && v->split < base + 48) {
@@ -1009,6 +1024,14 @@ static void draw_seq(const view_t *v)
     text(6, 210, "PLAY:RUN  E1:JEKYLL/HYDE", 1, C_DIM);
     text(6, 222, "SAVE:STORE SOUND  SEQ:BACK", 1, C_DIM);
 }
+static void put_percent(char *s, unsigned n)
+{
+    s += strlen(s);
+    if (n > 999U) n = 999U;
+    if (n >= 100U) *s++ = (char)('0' + n / 100U);
+    if (n >= 10U) *s++ = (char)('0' + n / 10U % 10U);
+    *s++ = (char)('0' + n % 10U); *s++ = '%'; *s = 0;
+}
 static void draw_global(const view_t *v)
 {
     fill(0, by0, W, by1 - by0, C_BG);
@@ -1019,12 +1042,16 @@ static void draw_global(const view_t *v)
     a[3] = (char)('0' + p % 10); if (p >= 10) { a[3] = '1'; a[4] = (char)('0' + p % 10); a[5] = 0; }
     b[3] = (char)('0' + h % 10); if (h >= 10) { b[3] = '1'; b[4] = (char)('0' + h % 10); b[5] = 0; }
     if (v->tempo) { bpm[0] = (char)(v->tempo >= 100 ? '0' + v->tempo / 100 : ' '); bpm[1] = (char)('0' + v->tempo / 10 % 10); bpm[2] = (char)('0' + v->tempo % 10); bpm[3] = 0; }
-    text(6, 32, "MIDI IN - FM-1 TRACK 3 / 4 FOLLOW", 1, C_DIM);
-    draw_row(46, "E3", "PERFORM", a, C_JEK);
-    draw_row(72, "E4", "HYDE", b, C_HYD);
-    draw_row(98, "E5", "CLOCK", v->clock ? "MIDI" : "INT", C_GOLD);
-    draw_row(124, "E6", "TEMPO", bpm, C_GOLD);
-    draw_row(150, "E7", "CC MAP", v->ccmap ? "CIRCUIT" : "STANDARD", C_GOLD);
+    char cpu[24] = "CPU ";
+    put_percent(cpu, v->load); strcat(cpu, "  MAX "); put_percent(cpu, v->load_max);
+    text_right(234, 9, cpu, 1, v->load_max >= 90U ? C_HYD : C_TEXT);
+    text(6, 30, "MIDI IN - FM-1 TRACK 3 / 4 FOLLOW", 1, C_DIM);
+    draw_row(42, "E3", "PERFORM", a, C_JEK);
+    draw_row(65, "E4", "HYDE", b, C_HYD);
+    draw_row(88, "E5", "CLOCK", v->clock ? "MIDI" : "INT", C_GOLD);
+    draw_row(111, "E6", "TEMPO", bpm, C_GOLD);
+    draw_row(134, "E7", "CC MAP", v->ccmap ? "CIRCUIT" : "STANDARD", C_GOLD);
+    draw_row(157, "E2", "REC CLICK", o_onoff[v->click & 1U], C_GOLD);
     text(6, 182, "PERFORM FOLLOWS MODE  HYDE = HYDE", 1, C_TEXT);
     text(6, 196, "SAVE: SEND SCENE TO USB", 1, C_GOLD);
     text(6, 210, "GLO + KEY: SPLIT POINT", 1, C_DIM);
@@ -1122,9 +1149,12 @@ static void health(uint32_t now)
     if (now - ui.health_at < 500U) return;
     struct fm1_engine_stats e;
     struct fm1_audio_stats a;
+    unsigned load = fm1_audio_load_read();
     fm1_engine_stats_read(&e);
     fm1_audio_stats_read(&a);
     if (ui.health_at && (e.underruns != ui.health_under || a.overruns != ui.health_over)) toast("AUDIO OVERLOAD", now);
+    ui.load = (uint8_t)(load > 255U ? 255U : load);
+    if (ui.load > ui.load_max) ui.load_max = ui.load;
     ui.health_under = e.underruns; ui.health_over = a.overruns; ui.health_at = now | 1U;
 }
 
@@ -1292,7 +1322,7 @@ int jh_ui_control(const struct fm1_controls *c, uint32_t now)
     if (pressed & BTN(GLO)) { ui.glo_down = 1; ui.glo_used = 0; }
     if ((released & BTN(GLO)) && ui.glo_down) {
         ui.glo_down = 0;
-        if (!ui.glo_used) ui.overlay = ui.overlay == OV_GLOBAL ? OV_NONE : OV_GLOBAL;
+        if (!ui.glo_used) { ui.overlay = ui.overlay == OV_GLOBAL ? OV_NONE : OV_GLOBAL; ui.load = ui.load_max = 0; (void)fm1_audio_load_read(); }
     }
     if (pressed & BTN(EDIT)) {
         send((uint8_t)(0xb0 | JH_CHANNEL_PERFORM), JH_CC_TRANSFORM, 127, 3);
@@ -1340,6 +1370,7 @@ int jh_ui_control(const struct fm1_controls *c, uint32_t now)
         if (enc[1]) groove_arp_edit(t, 4, enc[1]);
         if (enc[6] && !ui.save_pick) groove_arp_edit(t, 5, enc[6]);
     } else if (ui.overlay == OV_GLOBAL) {
+        if (enc[1]) { jh_click = enc[1] > 0; toast(jh_click ? "REC CLICK ON" : "REC CLICK OFF", now); }
         if (enc[2]) set_channel(JH_TRACK_PERFORM, enc[2] > 0 ? 1 : -1);
         if (enc[3]) set_channel(JH_TRACK_HYDE, enc[3] > 0 ? 1 : -1);
         if (enc[4]) groove_settings_clock(enc[4] > 0 ? GROOVE_CLOCK_MIDI : GROOVE_CLOCK_INTERNAL);

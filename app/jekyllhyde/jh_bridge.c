@@ -16,6 +16,7 @@
 #include "mono101.h"
 #include "mono10.h"
 #include "jh_fx.h"
+#include "audio_output.h"
 
 #define FRAMES 128U
 #define QUEUE 256U
@@ -25,9 +26,21 @@ typedef struct {
     volatile uint32_t write, read, lost;
 } queue_t;
 
-static mono101_t jekyll;
-static mono10_t hyde;
-static float buf_j[FRAMES], buf_h[FRAMES];
+/* VOICES: 1:1 (two mono synths, the original), 1:3, 2:2 or 3:1. Voice 0 of
+ * each engine is the mono synth itself; the others copy its parameters. At
+ * most four play at once. An engine with one voice runs exactly the mono
+ * code; with more, each voice holds one key (see poly_note). */
+#define VOICES 3U
+static mono101_t jv[VOICES];
+static mono10_t hv[VOICES];
+static const uint8_t alloc_voices[JH_ALLOCS][2] = {{1, 1}, {1, 3}, {2, 2}, {3, 1}};
+static const float poly_trim[VOICES + 1U] = {1.0f, 1.0f, 0.84f, 0.71f};   /* a chord sits near a mono note's level */
+static uint8_t alloc, nv[2] = {1, 1};
+static uint8_t vnote[2][VOICES] = {{0xff, 0xff, 0xff}, {0xff, 0xff, 0xff}};   /* key each voice holds, 0xff none */
+static uint32_t vage[2][VOICES], vclock;
+static uint8_t vcut[2], vdirty = 3;     /* voices to fade out in this block; engines whose copies are stale */
+static float trim_now[2] = {1.0f, 1.0f};
+static float buf_j[FRAMES], buf_h[FRAMES], buf_v[FRAMES];
 static float pan_l[2], pan_r[2], gain[2];
 static float send_echo[2], send_spring[2];       /* per-engine effect sends */
 static float fx_e[FRAMES], fx_s[FRAMES], fx_l[FRAMES], fx_r[FRAMES];
@@ -159,13 +172,14 @@ TM_COLD static TM_CODE int param(unsigned e, unsigned c, unsigned v)
         cc[e][c] = (uint8_t)v; return 0;
     }
     if (c == 65) { c = 30; v = v >= 64 ? 64 : 0; }              /* portamento switch */
-    int known = e == JH_JEKYLL ? jekyll_cc(&jekyll.params, c, v) : hyde_cc(&hyde.params, c, v);
+    int known = e == JH_JEKYLL ? jekyll_cc(&jv[0].params, c, v) : hyde_cc(&hv[0].params, c, v);
     if (known) cc[e][c] = (uint8_t)v;
     return known;
 }
 static TM_CODE void update(unsigned e)
 {
-    if (e == JH_JEKYLL) mono101_update(&jekyll); else mono10_update(&hyde);
+    if (e == JH_JEKYLL) mono101_update(&jv[0]); else mono10_update(&hv[0]);
+    vdirty |= (uint8_t)(1U << e);
 }
 TM_COLD static TM_CODE void apply_list(unsigned e, const uint8_t *list, unsigned pairs)
 {
@@ -173,19 +187,117 @@ TM_COLD static TM_CODE void apply_list(unsigned e, const uint8_t *list, unsigned
 }
 
 /* ------------------------------------------------------------- notes */
-static TM_CODE void engine_note(unsigned e, unsigned note, unsigned velocity)
+static TM_CODE void v_on(unsigned e, unsigned i, unsigned note, unsigned velocity)
 {
-    if (e == JH_JEKYLL) {
-        if (velocity) mono101_note_on(&jekyll, (int)note, (int)velocity); else mono101_note_off(&jekyll, (int)note);
-    } else {
-        if (velocity) mono10_note_on(&hyde, (int)note, (int)velocity); else mono10_note_off(&hyde, (int)note);
+    if (e == JH_JEKYLL) mono101_note_on(&jv[i], (int)note, (int)velocity); else mono10_note_on(&hv[i], (int)note, (int)velocity);
+}
+static TM_CODE void v_off(unsigned e, unsigned i, unsigned note)
+{
+    if (e == JH_JEKYLL) mono101_note_off(&jv[i], (int)note); else mono10_note_off(&hv[i], (int)note);
+}
+static TM_CODE unsigned v_active(unsigned e, unsigned i) { return (unsigned)(e == JH_JEKYLL ? jv[i].active : hv[i].active); }
+/* Bring the extra voices' parameters up to date: once per block at most,
+ * however many controllers moved. (volatile: no memcpy call from SRAM code) */
+typedef uint32_t __attribute__((may_alias)) word_t;
+TM_COLD static TM_CODE __attribute__((noinline)) void copy_words(void *to, const void *from, unsigned bytes)
+{
+    volatile word_t *d = to; const word_t *s = from;
+    for (unsigned i = 0; i < bytes / 4U; ++i) d[i] = s[i];
+}
+TM_COLD static TM_CODE __attribute__((noinline)) void voices_sync(void)
+{
+    for (unsigned e = 0; e < 2; ++e) {
+        if (nv[e] < 2U || !((vdirty >> e) & 1U)) continue;
+        vdirty &= (uint8_t)~(1U << e);
+        for (unsigned i = 1; i < nv[e]; ++i) {
+            if (e == JH_JEKYLL) { copy_words(&jv[i].params, &jv[0].params, sizeof jv[0].params); mono101_update(&jv[i]); }
+            else { copy_words(&hv[i].params, &hv[0].params, sizeof hv[0].params); mono10_update(&hv[i]); }
+        }
     }
 }
-static TM_CODE void all_off(unsigned mask)
+/* Chords: a key takes the voice already holding it, else an idle voice, else
+ * the one released longest ago, else the oldest key gives up its voice. */
+TM_COLD static TM_CODE __attribute__((noinline)) void poly_note(unsigned e, unsigned note, unsigned velocity)
 {
-    if (mask & 1U) mono101_all_off(&jekyll);
-    if (mask & 2U) mono10_all_off(&hyde);
+    unsigned best = 0, best_rank = 0;
+    if (!velocity) {
+        for (unsigned i = 0; i < nv[e]; ++i)
+            if (vnote[e][i] == note) { v_off(e, i, note); vnote[e][i] = 0xff; vage[e][i] = ++vclock; }
+        return;
+    }
+    voices_sync();
+    for (unsigned i = 0; i < nv[e]; ++i) {
+        unsigned rank = vnote[e][i] == note ? 4U : vnote[e][i] != 0xffU ? 1U : v_active(e, i) ? 2U : 3U;
+        if (rank > best_rank || (rank == best_rank && vclock - vage[e][i] > vclock - vage[e][best])) { best = i; best_rank = rank; }
+    }
+    if (vnote[e][best] != 0xffU) v_off(e, best, vnote[e][best]);
+    /* one LFO / MG for the whole chord: join the voices already sounding */
+    for (unsigned i = 0; i < nv[e]; ++i)
+        if (i != best && v_active(e, i)) {
+            if (e == JH_JEKYLL) jv[best].lfo_phase = jv[i].lfo_phase; else hv[best].mg_phase = hv[i].mg_phase;
+            break;
+        }
+    v_on(e, best, note, velocity);
+    vnote[e][best] = (uint8_t)note; vage[e][best] = ++vclock; vcut[e] &= (uint8_t)~(1U << best);
+}
+TM_COLD static TM_CODE __attribute__((noinline)) void engine_note(unsigned e, unsigned note, unsigned velocity)
+{
+    if (nv[e] > 1U) poly_note(e, note, velocity);
+    else if (velocity) v_on(e, 0, note, velocity);
+    else v_off(e, 0, note);
+}
+/* A tied step: the new note first, then the old one released, on one voice,
+ * so it slides instead of starting a second voice. */
+TM_COLD static TM_CODE __attribute__((noinline)) void engine_slide(unsigned e, unsigned from, unsigned to)
+{
+    unsigned i = 0;
+    if (nv[e] > 1U) {
+        while (i < nv[e] && vnote[e][i] != from) ++i;
+        if (i == nv[e]) { poly_note(e, to, 100); return; }
+        vnote[e][i] = (uint8_t)to; vage[e][i] = ++vclock;
+    }
+    v_on(e, i, to, 100); v_off(e, i, from);
+}
+TM_COLD static TM_CODE __attribute__((noinline)) void all_off(unsigned mask)
+{
+    for (unsigned i = 0; i < VOICES; ++i) {
+        if (mask & 1U) { mono101_all_off(&jv[i]); vnote[0][i] = 0xff; }
+        if (mask & 2U) { mono10_all_off(&hv[i]); vnote[1][i] = 0xff; }
+    }
     if (mask == 3U) for (unsigned i = 0; i < 128; ++i) routed[i] = 0;
+}
+TM_COLD static TM_CODE __attribute__((noinline)) void set_alloc(unsigned a)
+{
+    a &= 3U;
+    cc[0][JH_CC_VOICES] = cc[1][JH_CC_VOICES] = (uint8_t)(a * 32U + 16U);
+    if (a == alloc) return;
+    all_off(3U);
+    alloc = (uint8_t)a; vdirty = 3;
+    for (unsigned e = 0; e < 2; ++e) {
+        nv[e] = alloc_voices[a][e];
+        vcut[e] = (uint8_t)(7U & ~((1U << nv[e]) - 1U));   /* tails of voices this engine no longer has */
+    }
+}
+/* The processor is nearly out of time: fade out one voice, a released one
+ * first, then the oldest. Never below the two of 1:1. */
+TM_COLD static TM_CODE __attribute__((noinline)) void voice_shed(void)
+{
+    static uint8_t rest;
+    if (rest) { --rest; return; }
+    if (!alloc || !fm1_audio_hot) return;
+    unsigned count = 0, be = 2, bi = 0, rank = 0;
+    for (unsigned e = 0; e < 2; ++e)
+        for (unsigned i = 0; i < VOICES; ++i) {
+            if (!v_active(e, i)) continue;
+            ++count;
+            if (nv[e] < 2U) continue;
+            unsigned k = vnote[e][i] == 0xffU ? 2U : 1U;
+            if (k > rank || (k == rank && vclock - vage[e][i] > vclock - vage[be][bi])) { rank = k; be = e; bi = i; }
+        }
+    if (count < 3U || be > 1U) return;
+    if (vnote[be][bi] != 0xffU) { v_off(be, bi, vnote[be][bi]); vnote[be][bi] = 0xff; }
+    vcut[be] |= (uint8_t)(1U << bi);
+    rest = 4;
 }
 static TM_CODE unsigned route(unsigned note)
 {
@@ -245,7 +357,7 @@ static TM_CODE void ns_trigger(unsigned e)
     int k = (int)n + s->xpose;
     k = k < 0 ? 0 : k > 126 ? 126 : k;
     if (s->tied && was < 128) {                    /* legato: new note first, then release the old one */
-        if ((unsigned)k != was) { engine_note(e, (unsigned)k, 100); engine_note(e, was, 0); }
+        if ((unsigned)k != was) engine_slide(e, was, (unsigned)k);
     } else {
         if (was < 128) engine_note(e, was, 0);
         engine_note(e, (unsigned)k, 100);
@@ -260,15 +372,46 @@ static TM_CODE __attribute__((noinline)) void ns_step(unsigned e, unsigned quiet
     if (s->skip) s->skip = 0;                      /* a live note already plays this step */
     else if (!quiet) ns_trigger(e);
 }
+/* Metronome, heard while live recording runs: a click on every beat of the
+ * grid counted from the start of the sequences, accented on beat one of 4/4. */
+static uint8_t met, met_hit;            /* ticks into the bar; click due: 1 beat, 2 beat one */
+static float met_y1, met_y2, met_c;
+static uint32_t met_left;
+volatile uint8_t jh_click = 1;
+static TM_CODE unsigned ns_running(unsigned e) { return ns[e].run && !ns[e].wait; }
+static TM_CODE void met_start(unsigned e) { if (!ns_running(e ^ 1U)) { met = 0; met_hit = 2; } }
+TM_COLD static TM_CODE __attribute__((noinline)) void met_render(int32_t *output)
+{
+    unsigned hit = met_hit;
+    met_hit = 0;
+    if (hit && jh_click && ((ns[0].run && ns[0].live) || (ns[1].run && ns[1].live))) {
+        /* a decaying sine as a two-term recursion: 1.8 kHz on beat one, 1.2 kHz else */
+        met_c = 0.99717f * 2.0f * (hit == 2U ? 0.967293f : 0.985420f);
+        met_y1 = 0.0f; met_y2 = hit == 2U ? -0.30f * 0.253658f : -0.16f * 0.170139f;
+        met_left = 20U * FRAMES;
+    }
+    if (!met_left) return;
+    met_left -= FRAMES;
+    for (unsigned i = 0; i < FRAMES; ++i) {
+        float y = met_c * met_y1 - (0.99717f * 0.99717f) * met_y2;
+        met_y2 = met_y1; met_y1 = y;
+        int32_t v = (int32_t)(y * 8388607.0f);
+        output[2 * i] += v; output[2 * i + 1] += v;
+    }
+}
 static TM_CODE __attribute__((noinline)) void g_tick(unsigned quiet)
 {
     ++g_ticks;
+    if (ns_running(0) || ns_running(1)) {
+        if (++met >= 96U) met = 0;
+        if (!quiet && met % 24U == 0U) met_hit = met ? 1U : 2U;
+    }
     for (unsigned e = 0; e < 2; ++e) {
         nseq_t *s = &ns[e];
         if (arp_age[e] < 255U) ++arp_age[e];
         if (!s->run || !s->len) continue;
         unsigned tps = ns_tps[s->rate & 3U];
-        if (s->wait) { if (!(g_ticks % tps)) { s->wait = 0; s->cnt = 0; ns_trigger(e); } }
+        if (s->wait) { if (!(g_ticks % tps)) { met_start(e); s->wait = 0; s->cnt = 0; ns_trigger(e); } }
         else if (++s->cnt >= tps) { s->cnt = 0; ns_step(e, quiet); }
     }
 }
@@ -288,6 +431,7 @@ static TM_CODE TM_COLD __attribute__((noinline)) void g_snap(unsigned base)
     uint32_t want = now - r + (2U * (r * TICK + acc) >= base * TICK ? base : 0U) - (midi ? clk_new : 1U);
     int dt = (int)(want - g_ticks);
     g_ticks = want; g_acc = midi ? 0U : TICK;
+    met = (uint8_t)((unsigned)((int)met + dt + 960) % 96U);
     for (unsigned e = 0; e < 2; ++e) {
         nseq_t *s = &ns[e];
         if (!s->run || !s->len || s->wait) continue;
@@ -371,7 +515,7 @@ static TM_CODE void ns_command(unsigned e, unsigned cmd, unsigned v)
             unsigned wait = g_used() && !g_fresh;
             if (!wait && !g_fresh) g_origin();
             s->pos = 0; s->cnt = 0; s->tied = 0; s->skip = 0; s->xpose = 0; s->wait = (uint8_t)wait; s->run = 1;
-            if (!wait) ns_trigger(e);
+            if (!wait) { met_start(e); ns_trigger(e); }
         }
         else if (s->run) { s->run = 0; s->live = 0; ns_silence(e); }
         break;
@@ -451,6 +595,7 @@ TM_COLD static TM_CODE void load_scene(unsigned scene)
     if (p->mode >= JH_MODE_SPLIT) status.focus = JH_JEKYLL;
     status.split = p->split;
     set_morph(p->morph);
+    set_alloc(0);                                          /* factory scenes: two mono synths */
     status.scene = (uint8_t)scene;
     ns_load(JH_JEKYLL, NULL); ns_load(JH_HYDE, NULL);      /* factory scenes: empty sequences */
 }
@@ -481,6 +626,7 @@ TM_COLD static TM_CODE void load_sound(void)
     }
     set_mode(r[2] & 3U);
     if ((r[2] & 3U) >= JH_MODE_SPLIT) status.focus = JH_JEKYLL;
+    set_alloc(r[125] & 3U);
     status.split = r[3] & 127U;
     set_morph(r[4] & 127U);
     status.scene = (uint8_t)(sound_pending - 1U);
@@ -520,7 +666,7 @@ TM_COLD static TM_CODE int circuit_cc(unsigned e, unsigned c, unsigned v)
     update(e);
     return 1;
 }
-static TM_CODE void handle(uint32_t event)
+TM_COLD static TM_CODE __attribute__((noinline)) void handle(uint32_t event)
 {
     unsigned st = event & 0xffU, d1 = (event >> 8) & 0x7fU, d2 = (event >> 16) & 0x7fU;
     if (st == 0xffU) { all_off(3U); return; }
@@ -542,18 +688,20 @@ static TM_CODE void handle(uint32_t event)
         case JH_CC_MODE:      set_mode((unsigned)step(d2, JH_MODES)); return;
         case JH_CC_SPLIT:     status.split = (uint8_t)d2; return;
         case JH_CC_MORPH:     set_morph(d2); return;
+        case JH_CC_VOICES:    set_alloc((unsigned)step(d2, JH_ALLOCS)); return;
         case JH_CC_TRANSFORM: if (d2 >= 64) transform(); return;
         case 1: {
             float w = (float)d2 * (1.0f / 127.0f);
-            if (e == JH_JEKYLL) mono101_wheel(&jekyll, w); else mono10_wheel(&hyde, w);
+            for (unsigned i = 0; i < VOICES; ++i) if (e == JH_JEKYLL) mono101_wheel(&jv[i], w); else mono10_wheel(&hv[i], w);
             return;
         }
         case 120: case 123:
             all_off(direct ? 2U : solo || status.mode == JH_MODE_JEKYLL ? 1U : status.mode == JH_MODE_HYDE ? 2U : 3U);
             return;
         case 121:
-            if (e == JH_JEKYLL) { mono101_bend(&jekyll, 0); mono101_wheel(&jekyll, 0); }
-            else { mono10_bend(&hyde, 0); mono10_wheel(&hyde, 0); }
+            for (unsigned i = 0; i < VOICES; ++i)
+                if (e == JH_JEKYLL) { mono101_bend(&jv[i], 0); mono101_wheel(&jv[i], 0); }
+                else { mono10_bend(&hv[i], 0); mono10_wheel(&hv[i], 0); }
             return;
         default:
             if (param(e, d1, d2)) update(e);
@@ -565,8 +713,10 @@ static TM_CODE void handle(uint32_t event)
         /* Bend follows the notes: on the perform channel it bends whatever plays. */
         unsigned mask = direct ? 2U : solo || status.mode == JH_MODE_JEKYLL ? 1U
                       : status.mode == JH_MODE_HYDE ? 2U : 3U;
-        if (mask & 1U) mono101_bend(&jekyll, bend);
-        if (mask & 2U) mono10_bend(&hyde, bend);
+        for (unsigned i = 0; i < VOICES; ++i) {
+            if (mask & 1U) mono101_bend(&jv[i], bend);
+            if (mask & 2U) mono10_bend(&hv[i], bend);
+        }
         break;
     }
     default: break;
@@ -696,6 +846,7 @@ static TM_CODE void clock_follow(void)
          * once with the FM-1 tempo. Tick 0 (step 1) is that moment. */
         g_ticks = 0xffffffffU; g_acc = clock_midi ? 0U : TICK;
         for (unsigned e = 0; e < 2; ++e) if (ns[e].run && ns[e].len) { ns[e].pos = (uint8_t)(ns[e].len - 1U); ns[e].cnt = (uint8_t)(ns_tps[ns[e].rate & 3U] - 1U); ns[e].wait = 0; ns[e].skip = 0; }
+        met = 95;
         seen_starts = st; base_ticks = t; song_beat = 0.0f; meas_ticks = t; meas_frames = 0; }
     float bpm = idle_blocks < 200U ? clk_bpm : tempo_bpm ? (float)tempo_bpm : 120.0f;
     song_beat += bpm * (1.0f / 60.0f) * (float)FRAMES * TM_INV_SR;
@@ -717,7 +868,7 @@ static TM_CODE void clock_follow(void)
         song_beat += 0.5f * err;
     } else if (idle_blocks < 1000U) ++idle_blocks;
     if (song_beat >= 48.0f) song_beat -= 48.0f; else if (song_beat < 0.0f) song_beat += 48.0f;
-    mono101_tempo(&jekyll, song_beat, idle_blocks < 200U ? clk_bpm : bpm);
+    for (unsigned i = 0; i < nv[0]; ++i) mono101_tempo(&jv[i], song_beat, idle_blocks < 200U ? clk_bpm : bpm);
     jh_fx_tempo(idle_blocks < 200U ? clk_bpm : bpm);
 }
 
@@ -752,12 +903,54 @@ static volatile uint8_t started = 1;
 static volatile uint8_t started;
 #endif
 void jh_start(void) { started = 1; }
+/* The extra voices of an engine on top of voice 0 (already in b). A voice in
+ * vcut fades out over this block and is put to rest. */
+TM_COLD static TM_CODE __attribute__((noinline)) void voices_add(unsigned e, float *b)
+{
+    if (vcut[e] & 1U) for (unsigned i = 0; i < FRAMES; ++i) b[i] *= 1.0f - (float)(i + 1U) * (1.0f / (float)FRAMES);
+    for (unsigned v = 1; v < VOICES; ++v) {
+        if (!v_active(e, v)) continue;
+        if (e == JH_JEKYLL) mono101_process(&jv[v], buf_v, (int)FRAMES); else mono10_process(&hv[v], buf_v, (int)FRAMES);
+        if ((vcut[e] >> v) & 1U) for (unsigned i = 0; i < FRAMES; ++i) b[i] += buf_v[i] * (1.0f - (float)(i + 1U) * (1.0f / (float)FRAMES));
+        else for (unsigned i = 0; i < FRAMES; ++i) b[i] += buf_v[i];
+    }
+    for (unsigned v = 0; v < VOICES; ++v) {
+        if (!((vcut[e] >> v) & 1U)) continue;
+        tm_env_t *env = e == JH_JEKYLL ? &jv[v].env : &hv[v].env;
+        tm_dc_t *dc = e == JH_JEKYLL ? &jv[v].dc : &hv[v].dc;
+        env->stage = TM_ENV_IDLE; env->value = 0.0f; dc->x1 = dc->y1 = 0.0f;
+        if (e == JH_JEKYLL) { jv[v].active = 0; jv[v].amp = 0.0f; } else { hv[v].active = 0; hv[v].amp = 0.0f; hv[v].held_off = 0; }
+    }
+    vcut[e] = 0;
+    float to = poly_trim[nv[e]], g = trim_now[e];
+    if (g != 1.0f || to != 1.0f) {
+        float d = (to - g) * (1.0f / (float)FRAMES);
+        for (unsigned i = 0; i < FRAMES; ++i) { g += d; b[i] *= g; }
+        trim_now[e] = to;
+    }
+}
+/* Newest held key of an engine for the panel, and all of them for its keyboard. */
+TM_COLD static TM_CODE __attribute__((noinline)) void status_notes(unsigned e)
+{
+    unsigned gate = 0; int note = -1; uint32_t age = 0;
+    for (unsigned i = 0; i < VOICES; ++i) {
+        unsigned on = i < nv[e] && (unsigned)(e == JH_JEKYLL ? jv[i].gate : hv[i].gate);
+        int n = on ? (e == JH_JEKYLL ? jv[i].note : hv[i].note) : -1;
+        status.chord[e][i] = (int8_t)n;
+        if (on && (!gate || vage[e][i] > age)) { note = n; age = vage[e][i]; }
+        gate |= on;
+    }
+    status.note[e] = (int8_t)note; status.gate[e] = (uint8_t)gate;
+}
 TM_CODE void jh_render_add(int32_t *output, unsigned frames)
 {
     if (!output || frames != FRAMES || !started) return;
     if (!status.ready) {
-        mono101_init(&jekyll);
-        mono10_init(&hyde);
+        for (unsigned i = 0; i < VOICES; ++i) {
+            mono101_init(&jv[i]); mono10_init(&hv[i]);
+            jv[i].rng += i * 0x6d2b79f5U; hv[i].rng += i * 0x6d2b79f5U;   /* own noise and drift per voice */
+            jv[i].phase = hv[i].phase = (float)i * 0.37f;
+        }
         jh_fx_init();
         for (unsigned c = JH_FX_ECHO_MODE; c <= JH_FX_ECHO_PINGPONG; ++c)
             cc[0][c] = cc[1][c] = (uint8_t)jh_fx_default(c);
@@ -770,20 +963,24 @@ TM_CODE void jh_render_add(int32_t *output, unsigned frames)
     if (sound_pending) { load_sound(); JH_BARRIER(); sound_pending = 0; }
     from_seq0 = 1; drain(&seq_queue[0]); from_seq0 = 0;
     drain(&seq_queue[1]);
+    voices_sync();
     clock_follow();
     ns_clock();
-    status.note[0] = (int8_t)(jekyll.gate ? jekyll.note : -1);
-    status.note[1] = (int8_t)(hyde.gate ? hyde.note : -1);
-    status.gate[0] = (uint8_t)jekyll.gate;
-    status.gate[1] = (uint8_t)hyde.gate;
+    met_render(output);
+    voice_shed();
+    status_notes(0); status_notes(1);
     status.dropped = midi_queue.lost + local_queue.lost + seq_queue[0].lost + seq_queue[1].lost;
-    if (!jekyll.active && !hyde.active) {
+    unsigned sounding = 0;
+    for (unsigned i = 0; i < VOICES; ++i) sounding |= v_active(0, i) | v_active(1, i);
+    if (!sounding) {
+        vcut[0] = vcut[1] = 0;
         status.level[0] *= 0.93f; status.level[1] *= 0.93f;
         if (!fx_running) return;
         for (unsigned i = 0; i < FRAMES; ++i) buf_j[i] = buf_h[i] = 0.0f;   /* let the tails ring */
     } else {
-        mono101_process(&jekyll, buf_j, (int)FRAMES);
-        mono10_process(&hyde, buf_h, (int)FRAMES);
+        mono101_process(&jv[0], buf_j, (int)FRAMES);
+        mono10_process(&hv[0], buf_h, (int)FRAMES);
+        voices_add(0, buf_j); voices_add(1, buf_h);
     }
     /* Engine balance: at the same settings (INIT, notes 36-72) Jekyll measured
      * ~6 LU louder than Hyde (K-weighted), so Jekyll -3 dB, Hyde +3 dB. The
