@@ -13,10 +13,14 @@
 #define TM_CODE __attribute__((section(".volatile_ram_code")))
 /* Parameter maths and setup, run on control changes only: build for size. */
 #define TM_COLD __attribute__((minsize))
+/* The same for code run per key, step, load or save, and never copied into a
+ * caller built for speed (one caller is enough for -O2 to do that). */
+#define TM_RARE __attribute__((minsize, noinline))
 #define TM_DATA __attribute__((section(".volatile_ram.fm1"), aligned(4)))
 #else
 #define TM_CODE
 #define TM_COLD
+#define TM_RARE
 #define TM_DATA
 #endif
 
@@ -56,6 +60,11 @@ static inline float tm_log2(float x)
     float z = (m - 1.0f) / (m + 1.0f), q = z * z;
     return (float)e + 2.8853900817779268f * z * (1.0f + q * (0.33333333f + q * (0.2f + q * (0.14285714f + q * 0.11111111f))));
 }
+
+/* The same two as one shared copy each, for the pot laws in the parameter
+ * code: inlined there they cost several kB of Flash and SRAM. */
+TM_RARE TM_CODE static inline float tm_exp2_c(float x) { return tm_exp2(x); }
+TM_RARE TM_CODE static inline float tm_log2_c(float x) { return tm_log2(x); }
 
 /* tanh approximation: rational x(27+x^2)/(27+9x^2). Very close to tanh up to
  * |x|~2 and exactly +-1 at |x|=3, where it is clamped, so it stays smooth.
@@ -105,13 +114,13 @@ static inline float tm_sin_quarter(float x)
 }
 
 /* Exponential control law: lo at u=0, lo*2^octaves at u=1. */
-static inline float tm_exp_map(float u, float lo, float octaves) { return lo * tm_exp2(u * octaves); }
+static inline float tm_exp_map(float u, float lo, float octaves) { return lo * tm_exp2_c(u * octaves); }
 
 /* One-pole coefficient for time constant tau (seconds) at 'rate'. */
-static inline float tm_one_pole(float tau, float rate)
+TM_RARE TM_CODE static inline float tm_one_pole(float tau, float rate)
 {
     if (tau <= 0.0f) return 1.0f;
-    return 1.0f - tm_exp2(-1.44269504f / (tau * rate));
+    return 1.0f - tm_exp2_c(-1.44269504f / (tau * rate));
 }
 
 /* 2-point PolyBLEP residual for a +2 step at phase 0. */
@@ -161,8 +170,8 @@ static inline float tm_dc(tm_dc_t *d, float x)
 static inline float tm_pot_time(float u, float lo, float oct_lo, float oct_hi)
 {
     u = tm_clamp(u, 0.0f, 1.0f);
-    return u < 0.5f ? lo * tm_exp2(2.0f * u * oct_lo)
-                    : lo * tm_exp2(oct_lo + (2.0f * u - 1.0f) * oct_hi);
+    return u < 0.5f ? lo * tm_exp2_c(2.0f * u * oct_lo)
+                    : lo * tm_exp2_c(oct_lo + (2.0f * u - 1.0f) * oct_hi);
 }
 /* Attack 1 ms .. 150 ms (lower half) .. 4 s */
 static inline float tm_attack_time(float u) { return tm_pot_time(u, 0.001f, 7.2288f, 4.7370f); }

@@ -68,7 +68,7 @@ TM_COLD static float hyde_eg_time(float u)
     if (u < 0.1f) tau = 0.0004f + u * ((0.054f - 0.0004f) / 0.1f);
     else {
         int i = 0; while (i < 3 && u > lu[i + 1]) ++i;
-        tau = tm_exp2(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
+        tau = tm_exp2_c(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
     }
     return 4.6f * tau;
 }
@@ -85,7 +85,7 @@ TM_COLD static float hyde_decay_time(float u)
     if (u < 0.1f) tau = 0.0005f + u * ((0.044f - 0.0005f) / 0.1f);
     else {
         int i = 0; while (i < 3 && u > lu[i + 1]) ++i;
-        tau = tm_exp2(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
+        tau = tm_exp2_c(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
     }
     return 4.6f * tau;
 }
@@ -101,7 +101,7 @@ TM_COLD static float hyde_attack_time(float u)
     u = tm_clamp(u, 0.0f, 1.0f);
     if (u < 0.1f) return 0.001f + u * ((0.193f - 0.001f) / 0.1f);
     int i = 0; while (i < 3 && u > lu[i + 1]) ++i;
-    return tm_exp2(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
+    return tm_exp2_c(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
 }
 
 /* HOLD, measured: 10 / 25 / 50 / 75 % -> 0.49 / 1.12 / 2.51 / 4.57 s, log-linear
@@ -113,7 +113,7 @@ TM_COLD static float hyde_hold_time(float u)
     u = tm_clamp(u, 0.0f, 1.0f);
     if (u < 0.1f) return u * (0.49f / 0.1f);
     int i = 0; while (i < 3 && u > lu[i + 1]) ++i;
-    return tm_exp2(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
+    return tm_exp2_c(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
 }
 
 /* PEAK, measured as the resonant peak over the PEAK 0 sweep (C1, closed filter,
@@ -150,7 +150,7 @@ TM_COLD static float hyde_glide_tau(float u)
     u = tm_clamp(u, 0.0f, 1.0f);
     if (u < 0.1f) return 0.0005f + u * ((0.020f - 0.0005f) / 0.1f);
     int i = 0; while (i < 3 && u > lu[i + 1]) ++i;
-    return tm_exp2(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
+    return tm_exp2_c(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
 }
 
 /* MG -> PITCH, measured (triangle MG at 4.5 Hz, C3): 25 / 50 / 75 / 100 % ->
@@ -162,9 +162,9 @@ TM_COLD static float hyde_mg_pitch(float u)
     static const float ls[4] = { -0.6215f, 2.1699f, 3.9069f, 5.1699f };                             /* log2 semitones */
     u = tm_clamp(u, 0.0f, 1.0f);
     if (u < 0.25f) return u * (0.65f / 0.25f) * (u * 4.0f) * (u * 4.0f);  /* cubic to 0 */
-    float l = tm_log2(u);
+    float l = tm_log2_c(u);
     int i = 0; while (i < 2 && l > lu[i + 1]) ++i;
-    return tm_exp2(ls[i] + (ls[i + 1] - ls[i]) * (l - lu[i]) / (lu[i + 1] - lu[i]));
+    return tm_exp2_c(ls[i] + (ls[i + 1] - ls[i]) * (l - lu[i]) / (lu[i + 1] - lu[i]));
 }
 
 TM_COLD static float hyde_cutoff_oct(float u)
@@ -253,7 +253,7 @@ TM_COLD void mono10_init(mono10_t *s)
     s->cut_s = s->cutoff_oct;
 }
 
-static TM_CODE void play(mono10_t *s, int note, int legato)
+TM_RARE static TM_CODE void play(mono10_t *s, int note, int legato)
 {
     const mono10_params_t *p = &s->params;
     s->note = note;
@@ -270,7 +270,7 @@ static TM_CODE void play(mono10_t *s, int note, int legato)
     s->active = 1;
 }
 
-TM_CODE void mono10_note_on(mono10_t *s, int note, int velocity)
+TM_RARE TM_CODE void mono10_note_on(mono10_t *s, int note, int velocity)
 {
     int low = s->params.priority == M10_PRIORITY_LOW;
     int legato = s->keys.count > 0;
@@ -281,7 +281,7 @@ TM_CODE void mono10_note_on(mono10_t *s, int note, int velocity)
     if (now != old) play(s, now, legato);
 }
 
-TM_CODE void mono10_note_off(mono10_t *s, int note)
+TM_RARE TM_CODE void mono10_note_off(mono10_t *s, int note)
 {
     int low = s->params.priority == M10_PRIORITY_LOW;
     int old = tm_keys_current(&s->keys, low);

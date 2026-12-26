@@ -75,17 +75,17 @@ TM_COLD static float jekyll_attack_time(float u)
 {
     if (u <= 0.0f) return 0.001f;
     if (u > 1.0f) u = 1.0f;
-    if (u < 0.5f) return 0.001f + 3.68f * tm_exp2(1.966f * tm_log2(u));
-    return 0.943f * tm_exp2(2.09f * tm_log2(u * 2.0f));               /* 0.5 -> 0.94 s, 0.75 -> 2.2 s */
+    if (u < 0.5f) return 0.001f + 3.68f * tm_exp2_c(1.966f * tm_log2_c(u));
+    return 0.943f * tm_exp2_c(2.09f * tm_log2_c(u * 2.0f));               /* 0.5 -> 0.94 s, 0.75 -> 2.2 s */
 }
 TM_COLD static float jekyll_time(float u)
 {
     if (u <= 0.0f) return 0.0015f;
     if (u > 1.0f) u = 1.0f;
-    float t = u < 0.25f ? 0.105f * tm_exp2(1.806f * tm_log2(u * 10.0f))           /* 0.1  -> 0.105 s */
-            : u < 0.52f ? 0.5495f * tm_exp2(1.978f * tm_log2(u * 4.0f))           /* 0.25 -> 0.55 s  */
-            : u < 0.75f ? 2.34f * tm_exp2(2.117f * tm_log2(u * (1.0f / 0.52f)))   /* 0.52 -> 2.34 s, 0.75 -> 5.08 s */
-                        : 5.0809f * tm_exp2(1.583f * tm_log2(u * (1.0f / 0.75f)));  /* full -> 8.01 s (RES 0 % recording, VCA and VCF) */
+    float t = u < 0.25f ? 0.105f * tm_exp2_c(1.806f * tm_log2_c(u * 10.0f))           /* 0.1  -> 0.105 s */
+            : u < 0.52f ? 0.5495f * tm_exp2_c(1.978f * tm_log2_c(u * 4.0f))           /* 0.25 -> 0.55 s  */
+            : u < 0.75f ? 2.34f * tm_exp2_c(2.117f * tm_log2_c(u * (1.0f / 0.52f)))   /* 0.52 -> 2.34 s, 0.75 -> 5.08 s */
+                        : 5.0809f * tm_exp2_c(1.583f * tm_log2_c(u * (1.0f / 0.75f)));  /* full -> 8.01 s (RES 0 % recording, VCA and VCF) */
     return t < 0.0015f ? 0.0015f : t;
 }
 /* LFO RATE slider, measured on the original (triangle, C4 pitch track):
@@ -96,7 +96,7 @@ TM_COLD static float jekyll_lfo_hz(float u)
     static const float lg[5] = { -3.4112f, 0.0807f, 2.8359f, 4.0609f, 5.2668f };
     float x = tm_clamp(u, 0.0f, 1.0f) * 4.0f;
     int i = (int)x; if (i > 3) i = 3;
-    return tm_exp2(lg[i] + (lg[i + 1] - lg[i]) * (x - (float)i));
+    return tm_exp2_c(lg[i] + (lg[i + 1] - lg[i]) * (x - (float)i));
 }
 /* MOD slider (LFO -> VCO), measured on the original with the triangle at
  * 7.14 Hz, C4 pitch track. Peak deviation:
@@ -110,9 +110,9 @@ TM_COLD static float jekyll_mod_semis(float u)
     static const float ls[6] = { -4.6620f, -1.3219f, 0.2388f, 2.3103f, 4.0233f, 4.7798f };
     if (u <= 0.0f) return 0.0f;
     if (u < 0.01f) return u * 3.95f;
-    float x = tm_log2(tm_clamp(u, 0.01f, 1.0f));
+    float x = tm_log2_c(tm_clamp(u, 0.01f, 1.0f));
     int i = 0; while (i < 4 && x > lu[i + 1]) ++i;
-    return tm_exp2(ls[i] + (ls[i + 1] - ls[i]) * (x - lu[i]) / (lu[i + 1] - lu[i]));
+    return tm_exp2_c(ls[i] + (ls[i + 1] - ls[i]) * (x - lu[i]) / (lu[i + 1] - lu[i]));
 }
 /* PORTAMENTO slider, measured on the original (two-octave jumps up and
  * down, RC time constant, the same in both directions):
@@ -125,7 +125,7 @@ TM_COLD static float jekyll_glide_tau(float u)
     static const float lt[5] = { -8.3808f, -6.5328f, -4.6439f, -3.1976f, -1.8365f };
     u = tm_clamp(u, 0.0f, 1.0f);
     int i = 0; while (i < 3 && u > lu[i + 1]) ++i;
-    return tm_exp2(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
+    return tm_exp2_c(lt[i] + (lt[i + 1] - lt[i]) * (u - lu[i]) / (lu[i + 1] - lu[i]));
 }
 /* TEMPO sync note values, slider bottom to top as on the panel
  * (4 ... 1, 1/2 ... 1/16, with dotted and triplet values in between).
@@ -146,8 +146,8 @@ TM_COLD static float jekyll_release_time(float u)
 {
     if (u <= 0.0f) return 0.0015f;
     if (u > 1.0f) u = 1.0f;
-    if (u < 0.5f) return 0.0015f + 9.2f * tm_exp2(2.26f * tm_log2(u));
-    return 1.92f * tm_exp2(2.336f * tm_log2(u * 2.0f));              /* 0.5 -> 1.92 s, 0.75 -> 4.95 s */
+    if (u < 0.5f) return 0.0015f + 9.2f * tm_exp2_c(2.26f * tm_log2_c(u));
+    return 1.92f * tm_exp2_c(2.336f * tm_log2_c(u * 2.0f));              /* 0.5 -> 1.92 s, 0.75 -> 4.95 s */
 }
 /* Analog voicing of the VCO and mixer, ahead of the ladder, matched to a
  * scope traces of the original (square, pulse at 25/50/100 %, saw):
@@ -211,7 +211,7 @@ TM_COLD TM_CODE void mono101_update(mono101_t *s)
     {
         float u = p->resonance;
         s->k = u <= 0.001f ? 0.0f
-             : u <= 0.5f ? 2.52f * tm_exp2(1.263f * tm_log2(2.0f * u))
+             : u <= 0.5f ? 2.52f * tm_exp2_c(1.263f * tm_log2_c(2.0f * u))
              : u <= 0.75f ? 2.52f + 5.44f * (u - 0.5f)
                           : 3.88f + 2.08f * (u - 0.75f);
     }
@@ -255,7 +255,7 @@ TM_COLD void mono101_init(mono101_t *s)
     s->cut_s = s->cutoff_oct;
 }
 
-static TM_CODE void play(mono101_t *s, int note, int legato)
+TM_RARE static TM_CODE void play(mono101_t *s, int note, int legato)
 {
     const mono101_params_t *p = &s->params;
     s->note = note;
@@ -268,7 +268,7 @@ static TM_CODE void play(mono101_t *s, int note, int legato)
     s->active = 1;
 }
 
-TM_CODE void mono101_note_on(mono101_t *s, int note, int velocity)
+TM_RARE TM_CODE void mono101_note_on(mono101_t *s, int note, int velocity)
 {
     int legato = s->keys.count > 0;
     int old = tm_keys_current(&s->keys, 0);
@@ -278,7 +278,7 @@ TM_CODE void mono101_note_on(mono101_t *s, int note, int velocity)
     if (now != old) play(s, now, legato);
 }
 
-TM_CODE void mono101_note_off(mono101_t *s, int note)
+TM_RARE TM_CODE void mono101_note_off(mono101_t *s, int note)
 {
     int old = tm_keys_current(&s->keys, 0);
     tm_keys_remove(&s->keys, note);

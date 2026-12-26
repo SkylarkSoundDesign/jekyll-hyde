@@ -62,14 +62,14 @@ static struct jh_status status;
 /* ------------------------------------------------------------- helpers */
 static inline int step(unsigned v, int n) { return (int)((v * (unsigned)n) >> 7); }
 
-TM_COLD static TM_CODE void set_pan(unsigned e, unsigned value)
+TM_RARE static TM_CODE void set_pan(unsigned e, unsigned value)
 {
     float angle = (float)value * (1.0f / 127.0f) * (TM_PI * 0.5f);
     pan_l[e] = 1.4142136f * tm_sin_quarter(TM_PI * 0.5f - angle);   /* centre = unity */
     pan_r[e] = 1.4142136f * tm_sin_quarter(angle);
 }
 /* MORPH: 0 = Jekyll only, 64 = both at full level, 127 = Hyde only. */
-TM_COLD static TM_CODE void set_morph(unsigned value)
+TM_RARE static TM_CODE void set_morph(unsigned value)
 {
     status.morph = (uint8_t)value;
     float m = (float)value * (1.0f / 127.0f);
@@ -78,7 +78,7 @@ TM_COLD static TM_CODE void set_morph(unsigned value)
 }
 
 /* ------------------------------------------------------------- parameters */
-TM_COLD static TM_CODE int jekyll_cc(mono101_params_t *p, unsigned c, unsigned v)
+TM_RARE static TM_CODE int jekyll_cc(mono101_params_t *p, unsigned c, unsigned v)
 {
     float u = (float)v * (1.0f / 127.0f);
     switch (c) {
@@ -119,7 +119,7 @@ TM_COLD static TM_CODE int jekyll_cc(mono101_params_t *p, unsigned c, unsigned v
     return 1;
 }
 
-TM_COLD static TM_CODE int hyde_cc(mono10_params_t *p, unsigned c, unsigned v)
+TM_RARE static TM_CODE int hyde_cc(mono10_params_t *p, unsigned c, unsigned v)
 {
     float u = (float)v * (1.0f / 127.0f);
     switch (c) {
@@ -160,7 +160,7 @@ TM_COLD static TM_CODE int hyde_cc(mono10_params_t *p, unsigned c, unsigned v)
 }
 
 /* Apply one parameter CC without recomputing coefficients. */
-TM_COLD static TM_CODE int param(unsigned e, unsigned c, unsigned v)
+TM_RARE static TM_CODE int param(unsigned e, unsigned c, unsigned v)
 {
     if (c == 10) { set_pan(e, v); cc[e][c] = (uint8_t)v; return 0; }
     if (jh_fx_is_global(c)) {                                   /* master effects: one set for both */
@@ -176,22 +176,22 @@ TM_COLD static TM_CODE int param(unsigned e, unsigned c, unsigned v)
     if (known) cc[e][c] = (uint8_t)v;
     return known;
 }
-static TM_CODE void update(unsigned e)
+TM_RARE static TM_CODE void update(unsigned e)
 {
     if (e == JH_JEKYLL) mono101_update(&jv[0]); else mono10_update(&hv[0]);
     vdirty |= (uint8_t)(1U << e);
 }
-TM_COLD static TM_CODE void apply_list(unsigned e, const uint8_t *list, unsigned pairs)
+TM_RARE static TM_CODE void apply_list(unsigned e, const uint8_t *list, unsigned pairs)
 {
     for (unsigned i = 0; i < pairs && list[2 * i]; ++i) param(e, list[2 * i], list[2 * i + 1]);
 }
 
 /* ------------------------------------------------------------- notes */
-static TM_CODE void v_on(unsigned e, unsigned i, unsigned note, unsigned velocity)
+TM_RARE static TM_CODE void v_on(unsigned e, unsigned i, unsigned note, unsigned velocity)
 {
     if (e == JH_JEKYLL) mono101_note_on(&jv[i], (int)note, (int)velocity); else mono10_note_on(&hv[i], (int)note, (int)velocity);
 }
-static TM_CODE void v_off(unsigned e, unsigned i, unsigned note)
+TM_RARE static TM_CODE void v_off(unsigned e, unsigned i, unsigned note)
 {
     if (e == JH_JEKYLL) mono101_note_off(&jv[i], (int)note); else mono10_note_off(&hv[i], (int)note);
 }
@@ -299,7 +299,7 @@ TM_COLD static TM_CODE __attribute__((noinline)) void voice_shed(void)
     vcut[be] |= (uint8_t)(1U << bi);
     rest = 4;
 }
-static TM_CODE unsigned route(unsigned note)
+TM_RARE static TM_CODE unsigned route(unsigned note)
 {
     switch (status.mode) {
     case JH_MODE_JEKYLL: return 1U;
@@ -336,19 +336,19 @@ static uint32_t g_acc;
 static volatile uint32_t g_ticks;
 static uint8_t g_fresh, arp_set[2], arp_age[2] = {255, 255};
 static volatile uint8_t arp_on[2];
-static TM_CODE void ns_silence(unsigned e)
+TM_RARE static TM_CODE void ns_silence(unsigned e)
 {
     if (ns[e].sounding < 128) engine_note(e, ns[e].sounding, 0);
     ns[e].sounding = 0xff;
 }
-static TM_CODE void ns_play(unsigned e, unsigned k, float left)
+TM_RARE static TM_CODE void ns_play(unsigned e, unsigned k, float left)
 {
     nseq_t *s = &ns[e];
     if (s->sounding < 128) engine_note(e, s->sounding, 0);
     engine_note(e, k, 100);
     s->sounding = (uint8_t)k; s->tied = 0; s->left = left;
 }
-static TM_CODE void ns_trigger(unsigned e)
+TM_RARE static TM_CODE void ns_trigger(unsigned e)
 {
     nseq_t *s = &ns[e];
     unsigned v = s->step[s->pos], n = v & 127U, was = s->sounding;
@@ -365,7 +365,7 @@ static TM_CODE void ns_trigger(unsigned e)
     s->sounding = (uint8_t)k;
     s->tied = (uint8_t)((v >> 7) & 1U);
 }
-static TM_CODE __attribute__((noinline)) void ns_step(unsigned e, unsigned quiet)
+TM_RARE static TM_CODE void ns_step(unsigned e, unsigned quiet)
 {
     nseq_t *s = &ns[e];
     s->pos = (uint8_t)((s->pos + 1U) % s->len);
@@ -399,7 +399,7 @@ TM_COLD static TM_CODE __attribute__((noinline)) void met_render(int32_t *output
         output[2 * i] += v; output[2 * i + 1] += v;
     }
 }
-static TM_CODE __attribute__((noinline)) void g_tick(unsigned quiet)
+TM_RARE static TM_CODE void g_tick(unsigned quiet)
 {
     ++g_ticks;
     if (ns_running(0) || ns_running(1)) {
@@ -417,7 +417,7 @@ static TM_CODE __attribute__((noinline)) void g_tick(unsigned quiet)
 }
 static TM_CODE unsigned arp_busy(unsigned e) { return arp_age[e] <= 2U * (24U >> (arp_set[e] & 3U)); }
 static TM_CODE unsigned g_used(void) { return ns[0].run || ns[1].run || arp_busy(0) || arp_busy(1); }
-static TM_CODE __attribute__((noinline)) void g_origin(void) { g_ticks = 0; g_acc = 0; g_fresh = 1; }
+TM_RARE static TM_CODE void g_origin(void) { g_ticks = 0; g_acc = 0; g_fresh = 1; }
 /* An arpeggiator started in this block on a boundary of base ticks (the
  * panel held its key for the grid): move the grid there, the last few ms,
  * so this block's tick is that boundary. Running sequences move with it. */
@@ -450,14 +450,14 @@ static TM_CODE TM_COLD __attribute__((noinline)) void arp_onset(unsigned e)
     if (ns[0].run || ns[1].run || arp_busy(e ^ 1U)) g_snap(24U >> (arp_set[e] & 3U));
     else g_origin();                               /* the first one sets the grid */
 }
-static TM_CODE unsigned ns_base(unsigned e)
+TM_RARE static TM_CODE unsigned ns_base(unsigned e)
 {
     for (unsigned i = 0; i < ns[e].len; ++i) if ((ns[e].step[i] & 127U) != JH_NSEQ_REST) return ns[e].step[i] & 127U;
     return 128U;                                   /* no notes */
 }
 /* A sequence from a stored sound (see jh_bridge.h), or the empty default:
  * 16 rests at 1/16, full gate, KEY TR on. A running sequence keeps running. */
-static TM_CODE void ns_load(unsigned e, const uint8_t *r)
+TM_RARE static TM_CODE void ns_load(unsigned e, const uint8_t *r)
 {
     nseq_t *s = &ns[e];
     ns_silence(e);
@@ -475,7 +475,7 @@ static TM_CODE void ns_load(unsigned e, const uint8_t *r)
     if (s->pos >= s->len) s->pos = 0;
 }
 /* Every key that reaches an engine goes through here. */
-static TM_CODE void voice(unsigned e, unsigned note, unsigned velocity)
+TM_RARE static TM_CODE void voice(unsigned e, unsigned note, unsigned velocity)
 {
     nseq_t *s = &ns[e];
     if (note > 126) note = 126;
@@ -505,7 +505,7 @@ static TM_CODE void voice(unsigned e, unsigned note, unsigned velocity)
     }
     engine_note(e, note, velocity);
 }
-static TM_CODE void ns_command(unsigned e, unsigned cmd, unsigned v)
+TM_RARE static TM_CODE void ns_command(unsigned e, unsigned cmd, unsigned v)
 {
     nseq_t *s = &ns[e];
     unsigned editing = s->entry && !s->run, prev = (s->cursor + s->len - 1U) % s->len;
@@ -544,7 +544,7 @@ static TM_CODE void ns_command(unsigned e, unsigned cmd, unsigned v)
 
 /* Perform-channel notes remember where they went, so a mode change or a
  * split move never leaves a hanging note. */
-static TM_CODE void perform_note(unsigned note, unsigned velocity)
+TM_RARE static TM_CODE void perform_note(unsigned note, unsigned velocity)
 {
     if (velocity) {
         /* FM-1 track 3 (Jekyll's arpeggiator) plays Jekyll only; so does MIDI
@@ -563,7 +563,7 @@ static TM_CODE void perform_note(unsigned note, unsigned velocity)
 }
 
 /* ------------------------------------------------------------- modes */
-static TM_CODE void set_mode(unsigned mode)
+TM_RARE static TM_CODE void set_mode(unsigned mode)
 {
     if (mode >= JH_MODES) mode = JH_MODES - 1;
     status.mode = (uint8_t)mode;
@@ -572,14 +572,14 @@ static TM_CODE void set_mode(unsigned mode)
 }
 /* TRANSFORM: in a single mode, drink the potion (swap personality);
  * in SPLIT/LAYER, flip which engine the panel and channel-3 CCs edit. */
-static TM_CODE void transform(void)
+TM_RARE static TM_CODE void transform(void)
 {
     if (status.mode == JH_MODE_JEKYLL) set_mode(JH_MODE_HYDE);
     else if (status.mode == JH_MODE_HYDE) set_mode(JH_MODE_JEKYLL);
     else status.focus = (uint8_t)(status.focus ^ 1U);
 }
 static TM_DATA const jh_preset_t init_scene = { "INIT", JH_MODE_JEKYLL, 60, 64, 0, 0, { 0 } };
-TM_COLD static TM_CODE void load_scene(unsigned scene)
+TM_RARE static TM_CODE void load_scene(unsigned scene)
 {
     if (scene >= JH_SLOTS) return;
     const jh_preset_t *p = scene < JH_SCENES ? &jh_presets[scene] : &init_scene;
@@ -603,7 +603,7 @@ TM_COLD static TM_CODE void load_scene(unsigned scene)
 static uint8_t sound_rec[128], seq_rec[128], seq_valid;
 static volatile uint8_t sound_pending;      /* slot + 1 */
 int jh_sound_busy(void) { return sound_pending != 0; }
-int jh_sound_load(const uint8_t rec[128], const uint8_t *seq, unsigned slot)
+TM_RARE int jh_sound_load(const uint8_t rec[128], const uint8_t *seq, unsigned slot)
 {
     if (sound_pending || slot >= JH_SLOTS) return -1;
     for (unsigned i = 0; i < 128; ++i) { sound_rec[i] = rec[i]; seq_rec[i] = seq ? seq[i] : 0; }
@@ -612,7 +612,7 @@ int jh_sound_load(const uint8_t rec[128], const uint8_t *seq, unsigned slot)
     sound_pending = (uint8_t)(slot + 1U);
     return 0;
 }
-TM_COLD static TM_CODE void load_sound(void)
+TM_RARE static TM_CODE void load_sound(void)
 {
     const uint8_t *r = sound_rec;
     all_off(3U);
@@ -640,7 +640,7 @@ TM_COLD static TM_CODE void load_sound(void)
  *   2 pulse width   3 sustain   4 decay
  *   5 cutoff   6 resonance
  *   7 LFO / MG -> pitch         8 echo send */
-TM_COLD static TM_CODE int circuit_cc(unsigned e, unsigned c, unsigned v)
+TM_RARE static TM_CODE int circuit_cc(unsigned e, unsigned c, unsigned v)
 {
     switch (c) {
     case 1:
@@ -724,7 +724,7 @@ TM_COLD static TM_CODE __attribute__((noinline)) void handle(uint32_t event)
 }
 
 /* ------------------------------------------------------------- queues */
-static int push(queue_t *q, const uint8_t *m, size_t n)
+TM_RARE static int push(queue_t *q, const uint8_t *m, size_t n)
 {
     uint32_t w = q->write;
     if (w - q->read >= QUEUE) { ++q->lost; return -1; }
@@ -733,7 +733,7 @@ static int push(queue_t *q, const uint8_t *m, size_t n)
     q->write = w + 1U;
     return 0;
 }
-static TM_CODE void drain(queue_t *q)
+TM_RARE static TM_CODE void drain(queue_t *q)
 {
     uint32_t r = q->read, w = q->write;
     JH_BARRIER();
@@ -741,7 +741,7 @@ static TM_CODE void drain(queue_t *q)
     JH_BARRIER();
     q->read = r;
 }
-static int ours(const uint8_t *m, size_t n)
+TM_RARE static int ours(const uint8_t *m, size_t n)
 {
     if (!m || !n || n > 3) return 0;
     unsigned type = m[0] & 0xf0U, ch = m[0] & 15U;
@@ -753,7 +753,7 @@ static int ours(const uint8_t *m, size_t n)
 static volatile uint32_t clk_ticks, clk_starts;
 void jh_clock_mode(unsigned midi) { clock_midi = (uint8_t)(midi != 0U); }
 void jh_tempo_set(unsigned bpm) { tempo_bpm = (uint16_t)(bpm > 999U ? 999U : bpm); }
-int jh_midi_in(const uint8_t *m, size_t n)
+TM_RARE int jh_midi_in(const uint8_t *m, size_t n)
 {
     if (m && n) {
         if (m[0] == 0xf8U) { clk_ticks = clk_ticks + 1U; return 0; }
@@ -765,34 +765,34 @@ int jh_midi_in(const uint8_t *m, size_t n)
     if (type != 0xa0U && type != 0xd0U) (void)push(&midi_queue, m, n); /* no aftertouch target yet */
     return m[0] != 0xffU;   /* System Reset also reaches the stock instrument */
 }
-void jh_seq_note(unsigned which, unsigned note, unsigned velocity)
+TM_RARE void jh_seq_note(unsigned which, unsigned note, unsigned velocity)
 {
     which &= 1U;
     if (velocity) arp_on[which] = 1;
     uint8_t m[3] = {(uint8_t)((velocity ? 0x90U : 0x80U) | jh_ch[which]), (uint8_t)(note & 127U), (uint8_t)(velocity & 127U)};
     (void)push(&seq_queue[which], m, 3);
 }
-void jh_seq_reset(unsigned which)
+TM_RARE void jh_seq_reset(unsigned which)
 {
     which &= 1U;
     uint8_t m[3] = {(uint8_t)(0xb0U | jh_ch[which]), 123, 0};
     (void)push(&seq_queue[which], m, 3);
 }
-int jh_nseq(unsigned engine, unsigned cmd, unsigned value)
+TM_RARE int jh_nseq(unsigned engine, unsigned cmd, unsigned value)
 {
     uint8_t m[3] = {0xf4, (uint8_t)(((cmd & 63U) << 1) | (engine & 1U)), (uint8_t)(value & 127U)};
     return push(&local_queue, m, 3);
 }
 uint32_t jh_grid_ticks(void) { return g_ticks; }
-unsigned jh_grid_busy(unsigned engine) { return ns[0].run || ns[1].run || arp_busy((engine & 1U) ^ 1U); }
-void jh_nseq_read(unsigned engine, struct jh_nseq_view *out)
+TM_RARE unsigned jh_grid_busy(unsigned engine) { return ns[0].run || ns[1].run || arp_busy((engine & 1U) ^ 1U); }
+TM_RARE void jh_nseq_read(unsigned engine, struct jh_nseq_view *out)
 {
     const volatile nseq_t *s = &ns[engine & 1U];
     out->len = s->len; out->run = s->run; out->live = s->live; out->entry = s->entry; out->rate = s->rate; out->gate = s->gate;
     out->pos = s->pos; out->cursor = s->cursor; out->xpose_on = s->xpose_on; out->xpose = s->xpose;
     for (unsigned i = 0; i < JH_NSEQ_STEPS; ++i) out->step[i] = s->step[i];
 }
-void jh_seq_pack(uint8_t r[128])
+TM_RARE void jh_seq_pack(uint8_t r[128])
 {
     for (unsigned i = 0; i < 128; ++i) r[i] = 0;
     r[0] = 0x53;
@@ -808,7 +808,7 @@ void jh_seq_pack(uint8_t r[128])
     }
     r[126] = 0x51;
 }
-int jh_local_in(const uint8_t *m, size_t n)
+TM_RARE int jh_local_in(const uint8_t *m, size_t n)
 {
     return ours(m, n) ? push(&local_queue, m, n) : -1;
 }
@@ -838,7 +838,7 @@ static TM_CODE inline float bus_limit(float s)
  * FM-1's own tempo (jh_tempo_set), 120 BPM until one is known. */
 static float song_beat, clk_bpm = 120.0f;
 static uint32_t seen_ticks, seen_starts, base_ticks, meas_ticks, meas_frames;
-static TM_CODE void clock_follow(void)
+TM_RARE static TM_CODE void clock_follow(void)
 {
     uint32_t t = clk_ticks, st = clk_starts;
     if (st != seen_starts) {                    /* MIDI Start: running sequences restart on beat 1 */
@@ -873,7 +873,7 @@ static TM_CODE void clock_follow(void)
 }
 
 /* Once per block: this block's ticks, MIDI clock or the FM-1 tempo. */
-static TM_CODE __attribute__((noinline)) void ns_clock(void)
+TM_RARE static TM_CODE void ns_clock(void)
 {
     for (unsigned e = 0; e < 2; ++e) if (arp_on[e]) { arp_on[e] = 0; arp_onset(e); }
     unsigned n = 0;
@@ -942,22 +942,24 @@ TM_COLD static TM_CODE __attribute__((noinline)) void status_notes(unsigned e)
     }
     status.note[e] = (int8_t)note; status.gate[e] = (uint8_t)gate;
 }
+TM_RARE static TM_CODE void power_on(void)
+{
+    for (unsigned i = 0; i < VOICES; ++i) {
+        mono101_init(&jv[i]); mono10_init(&hv[i]);
+        jv[i].rng += i * 0x6d2b79f5U; hv[i].rng += i * 0x6d2b79f5U;   /* own noise and drift per voice */
+        jv[i].phase = hv[i].phase = (float)i * 0.37f;
+    }
+    jh_fx_init();
+    for (unsigned c = JH_FX_ECHO_MODE; c <= JH_FX_ECHO_PINGPONG; ++c)
+        cc[0][c] = cc[1][c] = (uint8_t)jh_fx_default(c);
+    ns[0].sounding = ns[1].sounding = 0xff;
+    load_scene(0);
+    status.ready = 1;
+}
 TM_CODE void jh_render_add(int32_t *output, unsigned frames)
 {
     if (!output || frames != FRAMES || !started) return;
-    if (!status.ready) {
-        for (unsigned i = 0; i < VOICES; ++i) {
-            mono101_init(&jv[i]); mono10_init(&hv[i]);
-            jv[i].rng += i * 0x6d2b79f5U; hv[i].rng += i * 0x6d2b79f5U;   /* own noise and drift per voice */
-            jv[i].phase = hv[i].phase = (float)i * 0.37f;
-        }
-        jh_fx_init();
-        for (unsigned c = JH_FX_ECHO_MODE; c <= JH_FX_ECHO_PINGPONG; ++c)
-            cc[0][c] = cc[1][c] = (uint8_t)jh_fx_default(c);
-        ns[0].sounding = ns[1].sounding = 0xff;
-        load_scene(0);
-        status.ready = 1;
-    }
+    if (!status.ready) power_on();
     from_midi = 1; drain(&midi_queue); from_midi = 0;
     drain(&local_queue);
     if (sound_pending) { load_sound(); JH_BARRIER(); sound_pending = 0; }
@@ -1007,14 +1009,14 @@ TM_CODE void jh_render_add(int32_t *output, unsigned frames)
 }
 
 /* ------------------------------------------------------------- UI side */
-void jh_status_read(struct jh_status *out)
+TM_RARE void jh_status_read(struct jh_status *out)
 {
     if (!out) return;
     uint8_t *d = (uint8_t *)out;
     const volatile uint8_t *s = (const volatile uint8_t *)&status;
     for (unsigned i = 0; i < sizeof *out; ++i) d[i] = s[i];
 }
-unsigned jh_scene_dump(unsigned part, uint8_t out[80])
+TM_RARE unsigned jh_scene_dump(unsigned part, uint8_t out[80])
 {
     unsigned n = 0, e = (part >> 1) & 1U, first = (part & 1U) * 64U;
     out[n++] = 0xf0; out[n++] = 0x7d; out[n++] = 0x4a; out[n++] = 0x48; out[n++] = 0x01; out[n++] = (uint8_t)(part & 3U);

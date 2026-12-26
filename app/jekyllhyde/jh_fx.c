@@ -100,7 +100,7 @@ static unsigned div_index(float u) { unsigned i = (unsigned)(u * (float)N_DIV); 
 TM_COLD static float head3_seconds(void)
 {
     const float max_s = (float)JH_FX_ECHO_MAX_MS * 0.001f;
-    if (!fx.sync) return max_s * tm_exp2(-2.0f * fx.rate_u);
+    if (!fx.sync) return max_s * tm_exp2_c(-2.0f * fx.rate_u);
     float s = div_beats[div_index(fx.rate_u)] * 60.0f / (fx.bpm > 20.0f ? fx.bpm : 120.0f);
     while (s > max_s) s *= 0.5f;
     return s;
@@ -132,15 +132,15 @@ TM_COLD TM_CODE void jh_fx_set(unsigned cc, unsigned v)
     case JH_FX_ECHO_RATE:      fx.rate_u = u; fx.d3_t = head3_seconds() * FS2; break;
     case JH_FX_ECHO_INTENSITY: fx.fbg = loop_gain(u); break;
     case JH_FX_ECHO_VOLUME:    fx.vol = u * u * 1.4f; break;
-    case JH_FX_ECHO_TONE:      fx.tone_c = tm_one_pole(1.0f / (2.0f * TM_PI * (1600.0f * tm_exp2(2.0f * (u - 0.5f)))), FS2); break;
+    case JH_FX_ECHO_TONE:      fx.tone_c = tm_one_pole(1.0f / (2.0f * TM_PI * (1600.0f * tm_exp2_c(2.0f * (u - 0.5f)))), FS2); break;
     case JH_FX_ECHO_WOW:       fx.wow_a = u * 0.0083f * FS2; fx.flut_a = u * 0.00023f * FS2; break;
     case JH_FX_SPRING_DECAY: {
-        float t60 = 0.6f * tm_exp2(3.0f * u);                     /* 0.6 .. 4.8 s */
-        fx.s_g = tm_exp2(-9.966f * (0.036f / t60));                /* 10^(-3 L / T60) */
+        float t60 = 0.6f * tm_exp2_c(3.0f * u);                     /* 0.6 .. 4.8 s */
+        fx.s_g = tm_exp2_c(-9.966f * (0.036f / t60));                /* 10^(-3 L / T60) */
         break;
     }
     case JH_FX_SPRING_TONE: {                                      /* loop damping, 9 kHz at 50 % */
-        float fc = 9000.0f * tm_exp2(2.0f * (u - 0.5f));
+        float fc = 9000.0f * tm_exp2_c(2.0f * (u - 0.5f));
         fx.s_c = tm_one_pole(1.0f / (2.0f * TM_PI * (fc < 10000.0f ? fc : 10000.0f)), FS2);
         break;
     }
@@ -166,7 +166,7 @@ TM_COLD void jh_fx_rate_text(unsigned v, int sync, char out[12])
         int i = 0; while (s[i] && i < 11) { out[i] = s[i]; ++i; } out[i] = 0;
         return;
     }
-    int ms = (int)((float)JH_FX_ECHO_MAX_MS * tm_exp2(-2.0f * u) + 0.5f);
+    int ms = (int)((float)JH_FX_ECHO_MAX_MS * tm_exp2_c(-2.0f * u) + 0.5f);
     char tmp[6]; int n = 0;
     do { tmp[n++] = (char)('0' + ms % 10); ms /= 10; } while (ms && n < 5);
     int o = 0; while (n) out[o++] = tmp[--n];
