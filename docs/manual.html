@@ -6,7 +6,7 @@
 <style>
   @page { size: A4; margin: 18mm 17mm 20mm 17mm;
     @bottom-center { content: counter(page); font: 9pt "Helvetica Neue", Arial, sans-serif; color: #888; }
-    @bottom-left { content: "JEKYLL/HYDE 1.0.1 · User Manual"; font: 8pt "Helvetica Neue", Arial, sans-serif; color: #aaa; }
+    @bottom-left { content: "JEKYLL/HYDE 1.1 · User Manual"; font: 8pt "Helvetica Neue", Arial, sans-serif; color: #aaa; }
   }
   @page :first { margin: 0; @bottom-center { content: none; } @bottom-left { content: none; } }
   :root { --j: #2b9fd6; --h: #d8283a; --gold: #e0a020; --ink: #1d1d22; --dim: #6b6b75; --rule: #e2e2e8; --soft: #f5f5f8; }
@@ -61,7 +61,7 @@
 <section class="cover">
   <img src="../out/screen_0e_intro_end.png" alt="">
   <div class="m">USER MANUAL</div>
-  <div class="s">Version 1.0.1 · Firmware for the M-VAVE FM-1</div>
+  <div class="s">Version 1.1 · Firmware for the M-VAVE FM-1</div>
 </section>
 
 <section class="chapter">
@@ -71,7 +71,7 @@
     <li><span>2</span><span>Installing and safety</span></li>
     <li><span>3</span><span>Quick start</span></li>
     <li><span>4</span><span>The panel</span></li>
-    <li><span>5</span><span>Modes, TRANSFORM and MORPH</span></li>
+    <li><span>5</span><span>Modes, VOICES, TRANSFORM and MORPH</span></li>
     <li><span>6</span><span>Sounds: factory scenes, saving and INIT</span></li>
     <li><span>7</span><span>Edit pages</span></li>
     <li><span>8</span><span>Tape echo and spring</span></li>
@@ -87,7 +87,7 @@
 
 <section class="chapter">
   <h1><span class="n">1</span>Welcome</h1>
-  <p>JEKYLL/HYDE turns the M-VAVE FM-1 into a dedicated instrument with two monophonic analog-style synthesizers. They have opposite personalities. You can play them one at a time, split across the keyboard, or layered, and blend them with a single knob.</p>
+  <p>JEKYLL/HYDE turns the M-VAVE FM-1 into a dedicated instrument with two analog-style synthesizers. They have opposite personalities. You can play them one at a time, split across the keyboard, or layered, and blend them with a single knob. Play them as two mono synths, or share up to four voices between them for chords.</p>
   <div class="twin">
     <div class="jb"><h2>JEKYLL</h2><p>Smooth, liquid and polite, with a solid low end. Saw and pulse with PWM, a sub-oscillator and noise into a warm 4-pole ladder filter, with audio-rate filter FM. Inspired by a classic 1980s single-oscillator mono synth.</p></div>
     <div class="hb"><h2>HYDE</h2><p>Gritty, unstable and screaming. Triangle, saw, pulse or noise, pitch drift and overdrive into an aggressive 2-pole filter that clips in its resonance, plus an extra clipper called TEETH. Inspired by a classic 1970s semi-modular mono synth.</p></div>
@@ -105,7 +105,7 @@
   <ol>
     <li><b>Back up</b> your projects, voices and samples with M-VAVE's tools first.</li>
     <li>Connect the FM-1 to the computer with a USB <b>data</b> cable, directly rather than through a hub.</li>
-    <li>Open the Jekyll/Hyde updater (<span class="k">JEKYLL-HYDE-1.0.1-Updater.html</span>) in <b>Chrome or Edge</b>. Open it in a new tab, so the browser cannot show an old copy.</li>
+    <li>Open the Jekyll/Hyde updater (<span class="k">JEKYLL-HYDE-1.1-Updater.html</span>) in <b>Chrome or Edge</b>. Open it in a new tab, so the browser cannot show an old copy.</li>
     <li>Follow the page. Keep USB and power connected until it says it has finished.</li>
   </ol>
   <p>If the page says the firmware is <b>the same version</b> as the one installed, that version is already on the FM-1. A changed build gets a new identity automatically.</p>
@@ -180,7 +180,7 @@
 </section>
 
 <section class="chapter">
-  <h1><span class="n">5</span>Modes, TRANSFORM and MORPH</h1>
+  <h1><span class="n">5</span>Modes, VOICES, TRANSFORM and MORPH</h1>
   <table>
     <tr><th>Mode</th><th>The keys and the perform channel (MIDI ch 3) play</th><th>Knobs and ch-3 CCs edit</th></tr>
     <tr><td><span class="j">JEKYLL</span></td><td>Jekyll</td><td>Jekyll</td></tr>
@@ -188,6 +188,20 @@
     <tr><td><span class="g">SPLIT</span></td><td>Jekyll below the split point, Hyde from the split point up</td><td>The engine in focus</td></tr>
     <tr><td><span class="g">LAYER</span></td><td>Both play every note</td><td>The engine in focus</td></tr>
   </table>
+  <h2>VOICES</h2>
+  <p>Jekyll and Hyde share up to four voices. Press <b class="k">FX</b> and turn <b class="k">E1</b> one click back to the <b>VOICES</b> page, then choose with <b class="k">E3</b>:</p>
+  <table>
+    <tr><th>VOICES</th><th>Jekyll</th><th>Hyde</th></tr>
+    <tr><td>1:1</td><td>Mono</td><td>Mono</td></tr>
+    <tr><td>1:3</td><td>Mono</td><td>3 voices</td></tr>
+    <tr><td>2:2</td><td>2 voices</td><td>2 voices</td></tr>
+    <tr><td>3:1</td><td>3 voices</td><td>Mono</td></tr>
+  </table>
+  <div class="shots">
+    <figure><img src="../out/screen_9h_edit_voices.png" alt=""><figcaption>VOICES page</figcaption></figure>
+    <figure><img src="../out/screen_3b_play_voices.png" alt=""><figcaption>The play page shows the voices next to the mode</figcaption></figure>
+  </div>
+  <p>The setting is stored with the sound. The factory scenes, and sounds saved with earlier versions, are 1:1. With more than one voice, every key has its own envelope and filter, and the voices of an engine share one LFO. When all voices are in use, a new key takes over the one released longest ago, or else the oldest key. If the processor comes close to its limit, a voice is faded out, but never below two.</p>
   <h2>TRANSFORM (EDIT)</h2>
   <p>In JEKYLL or HYDE mode, TRANSFORM is the potion: the instrument swaps personality ("MR. HYDE EMERGES", "DR. JEKYLL RETURNS"). In SPLIT or LAYER mode it switches which engine is <b>in focus</b>, meaning which one the knobs, edit pages, SEQ and ARP work on.</p>
   <h2>MORPH (E2)</h2>
@@ -200,7 +214,7 @@
 <section class="chapter">
   <h1><span class="n">6</span>Sounds: factory scenes, saving and INIT</h1>
   <p>There are 32 sound places, chosen with <b class="k">E7</b>. Places <b>01–20</b> hold the factory scenes and <b>21–32</b> start as <b>INIT</b>, a plain starting point. When you save your own sound to a place, it replaces what was there and is shown as <b>USER</b> plus its number, for example USER 05. A place you have saved to shows your sound instead of the factory scene.</p>
-  <p>A sound holds everything: the mode, split point and MORPH, every setting of both engines, the effect sends and the echo and spring settings, both sequences and both arpeggiators.</p>
+  <p>A sound holds everything: the mode, VOICES, split point and MORPH, every setting of both engines, the effect sends and the echo and spring settings, both sequences and both arpeggiators.</p>
   <h2>Saving</h2>
   <ol>
     <li>Press <b class="k">SAVE</b>.</li>
@@ -244,7 +258,7 @@
     <tr><td>LFO</td><td>SYNC · RATE · WAVE · VIBRATO</td><td>MG</td><td>RATE · SHAPE · MG&gt;PITCH · PRIORITY</td></tr>
     <tr><td>PLAY</td><td>GLIDE · GLIDE MODE · BEND · VCA</td><td>PLAY</td><td>GLIDE · GLIDE MODE · BEND · VOLUME</td></tr>
     <tr><td>OUT</td><td>VOLUME · PAN · LFO&gt;VCF · VELOCITY</td><td>TEETH</td><td>TEETH · POSITION · PAN · NOISE</td></tr>
-    <tr><td>GATE</td><td>TRIGGER</td><td></td><td></td></tr>
+    <tr><td>VOICES</td><td>VOICES · TRIGGER</td><td>VOICES</td><td>VOICES (chapter 5)</td></tr>
     <tr><td>FX</td><td>ECHO SEND · SPRNG SEND · ECHO VOL · SPRNG VOL</td><td>FX</td><td>same as Jekyll</td></tr>
     <tr><td>ECHO</td><td>HEADS · RATE · INTENSITY · TONE</td><td>ECHO</td><td>shared</td></tr>
     <tr><td>TAPE</td><td>SYNC · PING PONG · WOW</td><td>TAPE</td><td>shared</td></tr>
@@ -335,6 +349,8 @@
     <li>While a sequence runs with <b>KEY TR</b> on, the keys transpose it (its first note means "no transposition"). With KEY TR off, you play over it.</li>
     <li>An empty sequence never takes over the keys, so you can play one engine by hand while the other's sequence runs.</li>
     <li><b class="k">REC</b> turns live recording on. While the sequences run, every key that reaches an engine goes into the nearest step and plays at once. In SPLIT mode, each half records into its own engine. Pressed while stopped, REC arms and starts recording when PLAY starts.</li>
+    <li>A <b>metronome</b> clicks on every beat while you record live, with an accent on beat one of 4/4. Turn it off with <b class="k">E2</b> (REC CLICK) on the GLOBAL page. The click is also heard in the USB audio.</li>
+    <li>Each step holds one note. If you play a chord while recording, only one of its notes stays in the step.</li>
   </ul>
 </section>
 
@@ -369,6 +385,7 @@
     <figure style="flex:1.6; text-align:left">
       <table>
         <tr><th>Control</th><th>Function</th></tr>
+        <tr><td>E2 REC CLICK</td><td>The metronome while recording live, on or off</td></tr>
         <tr><td>E3 PERFORM</td><td>MIDI channel of the perform channel (default 3)</td></tr>
         <tr><td>E4 HYDE</td><td>MIDI channel that always plays Hyde (default 4)</td></tr>
         <tr><td>E5 CLOCK</td><td>INT (the FM-1's own tempo) or MIDI (follow incoming MIDI clock)</td></tr>
@@ -380,7 +397,8 @@
       </table>
     </figure>
   </div>
-  <p>The channel, clock and tempo settings are saved automatically. CC MAP is not saved: it is CIRCUIT every time the FM-1 starts.</p>
+  <p>The channel, clock and tempo settings are saved automatically. CC MAP and REC CLICK are not saved: every time the FM-1 starts, they are CIRCUIT and ON.</p>
+  <p><b>CPU</b> and <b>MAX</b>, at the top right, show how hard the processor works now and at most since you opened the page. At 100 % the sound would break up.</p>
   <h2>Following another device</h2>
   <p>To sync to a Circuit Tracks, a DAW or another clock, set <b>CLOCK</b> to <b>MIDI</b>. With INT, the sequences and arpeggiators follow the FM-1's own tempo even if MIDI clock comes in. MIDI Start restarts the arpeggiators and running sequences together on beat 1. The tempo-synced LFO and the echo's SYNC follow the incoming tempo too.</p>
   <p>Saving a sound pauses the FM-1 for a moment. With MIDI clock running, the sequences catch up the missed clock ticks quietly, without rushing afterwards.</p>
@@ -510,6 +528,7 @@
     <tr><td>115</td><td>Spring drip</td></tr>
     <tr><td>116</td><td>Echo SYNC off/on</td></tr>
     <tr><td>117</td><td>Echo PING PONG off/on</td></tr>
+    <tr><td>118</td><td>VOICES 1:1 / 1:3 / 2:2 / 3:1</td></tr>
     <tr><td>120 / 123</td><td>All notes off</td></tr>
   </table>
   <p>Program Change 0–19 loads factory scenes 01–20.</p>

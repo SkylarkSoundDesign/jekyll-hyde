@@ -1,6 +1,6 @@
-# JEKYLL/HYDE — twin mono firmware for the M-VAVE FM-1
+# JEKYLL/HYDE — twin synth firmware for the M-VAVE FM-1
 
-Two monophonic analog-style synths on the official FM1 Open firmware (V15 SDK), as a **dedicated Jekyll/Hyde instrument**: the panel is Jekyll/Hyde only. Each engine has its own step sequencer and arpeggiator, stored with the sound (the FM-1's own sequencer is not used; its arpeggiator runs the two arpeggios); its other screens (DX7/303/808 editors, mixer, projects browser, Bluetooth page) are not built.
+Two analog-style synths, mono or with up to four voices shared between them, on the official FM1 Open firmware (V15 SDK), as a **dedicated Jekyll/Hyde instrument**: the panel is Jekyll/Hyde only. Each engine has its own step sequencer and arpeggiator, stored with the sound (the FM-1's own sequencer is not used; its arpeggiator runs the two arpeggios); its other screens (DX7/303/808 editors, mixer, projects browser, Bluetooth page) are not built.
 
 Why: the release layout reserves 524 kB of Flash for projects, samples and voices and leaves the application about 444 kB. The stock firmware fills almost all of it, so Jekyll/Hyde (about 50 kB) only fits in place of the stock screens (`stock-ui/screen.c`, 40 kB) and the factory DX7 bank (`stock-ui/fm_factory.*`, 10 kB). To go back to the full FM-1, flash the official V15 from the workbench.
 

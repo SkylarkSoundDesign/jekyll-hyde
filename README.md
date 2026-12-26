@@ -1,4 +1,29 @@
-# FM1 Open V14
+# Jekyll/Hyde – free twin synth firmware for the M-Vave FM-1
+
+![Jekyll/Hyde](docs/card.jpg)
+
+By [Skylark Sound Design](https://skylarkmusic.net). Two analog-style synths with opposite personalities in one FM-1:
+
+- **JEKYLL** – smooth, liquid and polite: saw and pulse with PWM, sub-oscillator and noise into a warm 4-pole ladder filter with audio-rate filter FM.
+- **HYDE** – gritty, unstable and screaming: an aggressive 2-pole filter that clips in its resonance, overdrive, pitch drift and the extra TEETH clipper.
+
+Play them one at a time, split across the keyboard or layered, and blend them with one knob.
+
+- **Up to four voices** – two mono synths (1:1), or share the voices 1:3, 2:2 or 3:1 for chords
+- A 32-step sequencer and an arpeggiator for each synth, live recording with a metronome
+- Tape echo and spring reverb
+- 20 factory scenes, 32 places for your own sounds
+- Ready for Novation Circuit Tracks, MIDI clock sync
+
+**[Play it in your browser](https://skylarksounddesign.github.io/jekyll-hyde/play/)** · **[Download](https://github.com/SkylarkSoundDesign/jekyll-hyde/releases/latest)** · [Manual (PDF)](https://skylarksounddesign.github.io/jekyll-hyde/manual/JEKYLL-HYDE-Manual.pdf) · [Product page](https://skylarkmusic.net/produkt/jekyll-hyde-free-twin-mono-synth-firmware-for-m-vave-fm-1/) · [Technical notes](README-JEKYLL-HYDE.md)
+
+Free software under the GPL v3 with the FM1 SDK linking exception ([LICENSE.md](LICENSE.md), [THIRD_PARTY.md](THIRD_PARTY.md)). Not made or endorsed by M-Vave or Novation. Install at your own risk, and back up first.
+
+---
+
+Jekyll/Hyde is built on M-VAVE's open-source FM1 firmware. Their README follows; the features it lists are those of the stock firmware.
+
+## FM1 Open V14
 
 English · [简体中文](README.zh-CN.md)
 
